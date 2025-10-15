@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SmartFarmer Admin</title>
+<style>
+  :root{
+    --topbar: 68px;
+    --sidebar: 280px;
+
+    --bg:#f7fafc;
+    --panel:#ffffff;
+    --line:#e5e7eb;
+    --ink:#0f172a;
+    --muted:#667085;
+
+    --primary:#3b82f6;      /* blue */
+    --primary-600:#2563eb;
+    --accent:#10b981;       /* green for KPIs */
+    --warn:#f59e0b;
+
+    --radius:14px;
+    --shadow:0 10px 24px rgba(2,8,23,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+  }
+  a{color:inherit;text-decoration:none}
+  button{font:inherit}
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    position:fixed;inset:0 0 auto 0;height:var(--topbar);z-index:50;
+    background:var(--panel);box-shadow:var(--shadow);border-bottom:1px solid var(--line);
+  }
+  .topbar .row{
+    height:100%;max-width:1380px;margin:0 auto;padding:0 14px;
+    display:flex;gap:12px;align-items:center;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--primary)}
+  .logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#60a5fa,#3b82f6);display:grid;place-items:center;color:#fff}
+  .search{flex:1;display:flex;gap:8px;align-items:center;background:#f3f6fb;border:1px solid var(--line);border-radius:999px;padding:8px 12px}
+  .search input{flex:1;border:0;background:transparent;outline:0}
+  .icon{width:38px;height:38px;border-radius:10px;background:#f3f6fb;border:1px solid var(--line);display:grid;place-items:center;cursor:pointer}
+  .profile{position:relative}
+  .profile-btn{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+  .profile-menu{position:absolute;right:0;top:48px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);display:none;min-width:200px;overflow:hidden}
+  .profile-menu a{display:block;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .profile-menu a:last-child{border-bottom:0}
+  #hamburger{display:none}
+  @media (max-width: 980px){ #hamburger{display:grid} }
+
+  /* ---------- Sidebar (fixed) ---------- */
+  .sidebar{
+    position:fixed;top:var(--topbar);left:0;width:var(--sidebar);
+    height:calc(100vh - var(--topbar));overflow:auto;
+    background:var(--panel);border-right:1px solid var(--line);z-index:40;
+    padding:12px 10px;
+  }
+  .sidebar.hide{transform:translateX(-100%);transition:.25s}
+  @media (max-width:980px){ .sidebar{transform:translateX(-100%)} .sidebar.show{transform:none} .sidebar{transition:.25s} }
+
+  .side-head{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line)}
+  .side-title{font-weight:700}
+  .pill{font-size:.75rem;border:1px solid #d0d5dd;border-radius:999px;padding:.12rem .5rem;color:#475467;background:#f8fafc}
+
+  .group{margin:10px 0}
+  .group h4{font-size:.78rem;color:#667085;padding:8px 10px;text-transform:uppercase;margin:0}
+
+  .link{
+    width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;margin:4px 0;
+    border-radius:10px;border:1px solid transparent;background:transparent;cursor:pointer;text-align:left;
+  }
+  .link:hover{background:#eef2ff;border-color:#c7d2fe}
+  .link.active{background:#dbeafe;border-color:#93c5fd}
+
+  .expander{
+    width:100%;display:flex;justify-content:space-between;align-items:center;
+    padding:10px 12px;margin:4px 0;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;
+  }
+  .caret{font-size:12px;color:#64748b}
+  .submenu{margin:4px 0 8px 6px;padding-left:8px;border-left:2px dotted #e2e8f0;display:none}
+  .submenu a{display:block;padding:8px 12px;margin:3px 0;border-radius:10px;border:1px solid transparent}
+  .submenu a:hover{background:#ecfdf5;border-color:#a7f3d0}
+  .submenu a.active{background:#d1fae5;border-color:#34d399}
+
+  /* ---------- Main ---------- */
+  .main{
+    padding:16px;
+    padding-left: calc(var(--sidebar) + 24px);
+    padding-top: calc(var(--topbar) + 12px);
+    max-width:1400px;margin:0 auto;
+  }
+  @media (max-width:980px){ .main{padding-left:16px} }
+
+  /* ---------- Section wrapper ---------- */
+  .section{
+    display:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:16px;margin-bottom:18px;min-height:calc(100vh - var(--topbar) - 140px);
+  }
+  .section.active{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:.0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .section-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;padding:9px 12px;border-radius:10px;cursor:pointer}
+  .btn.primary{background:var(--primary);border-color:transparent;color:#fff;font-weight:600}
+  .btn.green{background:var(--accent);border-color:transparent;color:#053}
+  .btn.warn{background:var(--warn);border-color:transparent;color:#422006}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:.25rem 0 .8rem}
+  .tab{padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:#f8fafc;cursor:pointer;font-size:.92rem}
+  .tab.active{background:#e6f4ff;border-color:#c7d2fe}
+  .tab-panel{display:none}
+  .tab-panel.active{display:block}
+
+  /* ---------- Cards / KPIs ---------- */
+  .cards{display:grid;gap:14px;grid-template-columns:repeat(4,1fr)}
+  @media (max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:560px){.cards{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+  .kpi .value{font-size:1.7rem;font-weight:800;color:var(--accent)}
+  .muted{color:#667085}
+  .grid-2{display:grid;gap:14px;grid-template-columns:2fr 1fr}
+  @media (max-width:900px){.grid-2{grid-template-columns:1fr}}
+
+  /* ---------- Tables ---------- */
+  .table-wrap{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .table-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  .table-tools .input,.table-tools select{height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 10px}
+  .table-scroll{overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:.95rem}
+  th,td{border:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  th{background:#f9fafb;position:sticky;top:0}
+  tr:hover td{background:#f3f4f6}
+  .status{padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:#f8fafc;font-size:.85rem}
+
+  .pagination{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:10px}
+  .pg-btn{padding:6px 10px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer}
+  .pg-btn[disabled]{opacity:.5;cursor:not-allowed}
+
+  /* ---------- Canvas charts ---------- */
+  .chart{width:100%;height:280px;border:1px solid var(--line);border-radius:12px}
+
+  /* ---------- Footer ---------- */
+  footer{padding:0 16px 18px}
+  footer .inner{max-width:1400px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;color:#79808b}
+
+  /* ---------- Modal ---------- */
+  .modal{position:fixed;inset:0;background:rgba(2,8,23,.35);display:none;align-items:center;justify-content:center;z-index:60}
+  .modal.show{display:flex}
+  .modal .box{width:min(92vw,620px);background:#fff;border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow);padding:16px}
+  .box .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .close{cursor:pointer;color:#94a3b8}
+
+  /* --- Notifications badge --- */
+.icon { position: relative; } /* ব্যাজ পজিশনিং */
+.icon.badged::after{
+  content: attr(data-count);
+  position:absolute; top:-6px; right:-6px;
+  background:#ef4444; color:#fff; border-radius:999px;
+  padding:0 6px; font-size:11px; line-height:18px; min-width:18px; text-align:center;
+  border:2px solid #fff;
+}
+
+/* --- Simple form inputs for modal --- */
+.input, select, textarea{
+  border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; font:inherit;
+}
+
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<header class="topbar">
+  <div class="row">
+    <div class="brand"><div class="logo">🌱</div>SmartFarmer Admin</div>
+    <div id="hamburger" class="icon" title="Toggle sidebar">☰</div>
+    <div class="search" role="search"><span>🔍</span><input placeholder="Search across dashboard..." /></div>
+    <div id="bell" class="icon badged" title="Notifications" data-count="0">🔔</div>
+    <div class="icon" title="Language">🌐</div>
+    <div class="profile">
+      <button id="profileBtn" class="profile-btn"><div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#60a5fa)"></div> Admin ▾</button>
+      <div id="profileMenu" class="profile-menu">
+        <a href="#settings/profile" data-route>Profile</a>
+        <a href="#settings/general" data-route>Settings</a>
+        <a href="buyer-dashboard.html">buyer-dashboard</a>   
+         <a href="seller-dashboard.html">seller-dashboard</a>
+         <a href="seller-public.html">seller-public</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Sidebar -->
+<aside id="sidebar" class="sidebar" aria-label="Admin navigation">
+  <div class="side-head"><div class="side-title">Admin Shortcuts</div><span class="pill">v1.0</span></div>
+
+  <div class="group">
+    <h4>Overview</h4>
+    <a class="link" href="#dashboard/home" data-route>📊 Dashboard Overview</a>
+  </div>
+
+  <div class="group">
+    <h4>Users & Access</h4>
+    <button class="expander" data-expands="users">👥 User Management <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="users">
+      <a href="#users/all" data-route>View All</a>
+      <a href="#users/approvals" data-route>Approve/Block</a>
+      <a href="#users/edit" data-route>Edit/Delete</a>
+      <a href="#users/logs" data-route>Activity Logs</a>
+    </div>
+    <button class="expander" data-expands="roles">🔐 Role & Permissions <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="roles">
+      <a href="#roles/list" data-route>Roles</a>
+      <a href="#roles/new" data-route>Create Role</a>
+    </div>
+  </div>
+
+  <div class="group">
+    <h4>Marketplace</h4>
+
+    <button class="expander" data-expands="products">🛒 Product Management <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="products">
+      <a href="#products/all" data-route>All Products</a>
+      <a href="#products/approvals" data-route>Approve/Reject</a>
+      <a href="#products/categories" data-route>Categories</a>
+    </div>
+
+    <button class="expander" data-expands="prices">💹 Live Market Prices <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="prices">
+      <a href="#prices/table" data-route>Price Table</a>
+      <a href="#prices/trends" data-route>Price Trends</a>
+      <a href="#prices/sources" data-route>Sources (API/Manual)</a>
+    </div>
+
+    <button class="expander" data-expands="subsidy">💠 Subsidy Management <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="subsidy">
+      <a href="#subsidy/pending" data-route>Pending</a>
+      <a href="#subsidy/history" data-route>History</a>
+      <a href="#subsidy/board" data-route>Announcement Board</a>
+      <a href="#subsidy/automation" data-route>Automated Notifications</a>
+    </div>
+
+    <button class="expander" data-expands="orders">📦 Transactions & Orders <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="orders">
+      <a href="#orders/all" data-route>All Transactions</a>
+      <a href="#orders/revenue" data-route>Revenue Reports</a>
+      <a href="#orders/export" data-route>Export CSV/PDF</a>
+    </div>
+
+    <button class="expander" data-expands="occasion">🎉 Occasion Campaigns <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="occasion">
+      <a href="#occasion/manage" data-route>Manage Campaigns</a>
+      <a href="#occasion/approvals" data-route>Approve Seller Products</a>
+      <a href="#occasion/featured" data-route>Featured Items</a>
+    </div>
+  </div>
+
+    <!-- Add Monitoring links -->
+  <div class="group">
+    <h4>Monitoring</h4>
+    <a class="link" href="#seller-monitor" data-route>🚨 Seller Monitoring</a>
+    <a class="link" href="#buyer-reports" data-route>📝 Buyer Reports</a>
+  </div>
+
+
+  <div class="group">
+    <h4>Insights</h4>
+    <a class="link" href="#reports/overview" data-route>📈 Reports & Analytics</a>
+  </div>
+
+  <div class="group">
+    <h4>Advisory & Health</h4>
+    <button class="expander" data-expands="weather">🌦️ Weather & Advisory <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="weather">
+      <a href="#weather/live" data-route>Live Weather</a>
+      <a href="#weather/tasks" data-route>Task Recommendations</a>
+      <a href="#weather/notify" data-route>Send Notifications</a>
+    </div>
+    <button class="expander" data-expands="diagnosis">🩺 Disease Diagnosis <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="diagnosis">
+      <a href="#diagnosis/reports" data-route>Farmer Reports</a>
+      <a href="#diagnosis/images" data-route>Crop/Animal Images</a>
+      <a href="#diagnosis/solutions" data-route>Suggested Solutions</a>
+      <a href="#diagnosis/approve" data-route>Approve Response</a>
+    </div>
+  </div>
+
+  <div class="group">
+    <h4>Comms & Content</h4>
+    <button class="expander" data-expands="announce">📣 Announcements <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="announce">
+      <a href="#announce/list" data-route>Create/Manage</a>
+      <a href="#announce/push" data-route>Push Notifications</a>
+    </div>
+    <button class="expander" data-expands="support">🎟️ Support & Help Desk <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="support">
+      <a href="#support/tickets" data-route>Tickets/Complaints</a>
+      <a href="#support/assign" data-route>Assign to Staff</a>
+      <a href="#support/resolve" data-route>Resolve & Close</a>
+    </div>
+    <button class="expander" data-expands="cms">🧩 CMS & Marketing <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="cms">
+      <a href="#cms/pages" data-route>CMS Pages</a>
+      <a href="#marketing/promotions" data-route>Promotions & Banners</a>
+      <a href="#marketing/coupons" data-route>Coupons</a>
+      <a href="#marketing/performance" data-route>Campaign Performance</a>
+    </div>
+  </div>
+
+  <div class="group">
+    <h4>System</h4>
+    <button class="expander" data-expands="settings">⚙️ Settings <span class="caret">▾</span></button>
+    <div class="submenu" data-menu="settings">
+      <a href="#settings/profile" data-route>Profile Management</a>
+      <a href="#settings/general" data-route>System Settings</a>
+      <a href="#settings/notifications" data-route>Notification Rules</a>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="section" data-default-tab="home">
+    <div class="section-header">
+      <h2>Dashboard Overview</h2>
+      <div class="toolbar">
+        <button class="btn green" data-open="#modal-approve">✔ Approve Subsidies</button>
+        <button class="btn primary" data-open="#modal-campaign">➕ Create Campaign</button>
+        <button class="btn" id="btnExportDashboard">📊 Export Reports</button>
+<button class="btn" data-open="#modal-announce">📢 Post Announcement</button>
+      </div>
+    </div>
+    <div class="tabs" data-tabs="dashboard">
+      <button class="tab" data-tab="home">Overview</button>
+      <button class="tab" data-tab="graphs">Graphs</button>
+      <button class="tab" data-tab="alerts">Notifications</button>
+    </div>
+    <div class="tab-panel" data-panel="home">
+      <div class="cards">
+        <div class="card kpi"><div class="muted">Total Registered Users</div><div class="value">12,450</div><div class="muted">+3.2% this week</div></div>
+        <div class="card kpi"><div class="muted">Active Users (24h)</div><div class="value">1,384</div><div class="muted">+1.1%</div></div>
+        <div class="card kpi"><div class="muted">Total Products Listed</div><div class="value">5,128</div><div class="muted">+0.9%</div></div>
+        <div class="card kpi"><div class="muted">Total Transactions</div><div class="value">21,340</div><div class="muted">+4.5%</div></div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="graphs">
+      <div class="grid-2">
+        <canvas id="chartUsers" class="chart"></canvas>
+        <div class="card"><b>Quick Actions</b><ul style="margin:8px 0 0 18px">
+          <li>Approve pending subsidies</li><li>Review new product listings</li><li>Push important weather advisory</li>
+        </ul></div>
+      </div>
+      <div style="margin-top:14px"><canvas id="chartSales" class="chart"></canvas></div>
+    </div>
+    <div class="tab-panel" data-panel="alerts">
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Time</th><th>Type</th><th>Title</th><th>Message</th></tr></thead>
+        <tbody id="alerts-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+  </section>
+
+  <!-- USERS -->
+  <section id="users" class="section" data-default-tab="all">
+    <div class="section-header"><h2>User Management</h2></div>
+    <div class="tabs" data-tabs="users">
+     <li><a href="#" data-section="user-view-all">View All</a></li>
+<li><a href="#" data-section="user-approve-block">Approve/Block</a></li>
+<li><a href="#" data-section="user-edit-delete">Edit/Delete</a></li>
+<li><a href="#" data-section="user-activity-logs">Activity Logs</a></li>
+
+    </div>
+
+    <div class="tab-panel" data-panel="all">
+      <div class="table-wrap" data-table>
+        <div class="table-tools">
+          <input class="input dt-search" placeholder="Search users..." />
+          <label class="muted">Rows
+            <select class="dt-size"><option>5</option><option selected>10</option><option>20</option></select>
+          </label>
+          <button class="btn" data-export-csv>Export CSV</button>
+          <span class="muted" data-dt-info></span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>ID</th><th>Name</th><th>Role</th><th>Status</th><th>Last Active</th></tr></thead>
+            <tbody id="users-body"></tbody>
+          </table>
+        </div>
+        <div class="pagination" data-dt-pager></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="approvals">
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table><thead><tr><th>ID</th><th>Name</th><th>Requested Role</th><th>Action</th></tr></thead><tbody>
+            <tr><td>U-2011</td><td>Farmer A</td><td>Seller</td><td><button class="btn green">Approve</button> <button class="btn">Reject</button></td></tr>
+            <tr><td>U-2015</td><td>Buyer B</td><td>Verified Buyer</td><td><button class="btn green">Approve</button> <button class="btn">Reject</button></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="edit"><div class="card">Select a user to edit/delete (UI placeholder).</div></div>
+    <div class="tab-panel" data-panel="logs">
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>IP</th></tr></thead>
+            <tbody>
+              <tr><td>09:42</td><td>User 33</td><td>Login</td><td>192.168.0.2</td></tr>
+              <tr><td>09:46</td><td>Admin</td><td>Approved product</td><td>192.168.0.3</td></tr>
+            </tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROLES -->
+  <section id="roles" class="section" data-default-tab="list">
+    <div class="section-header"><h2>Role & Permissions</h2></div>
+    <div class="tabs" data-tabs="roles">
+      <button class="tab" data-tab="list">Roles</button>
+      <button class="tab" data-tab="new">Create Role</button>
+    </div>
+    <div class="tab-panel" data-panel="list">
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table><thead><tr><th>Role</th><th>Description</th><th>Permissions</th></tr></thead>
+            <tbody>
+              <tr><td>Super Admin</td><td>Full access</td><td>All</td></tr>
+              <tr><td>Moderator</td><td>Approvals & support</td><td>Users, Products, Tickets</td></tr>
+            </tbody></table>
+        </div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="new"><div class="card">Form: Role Name, Permissions matrix, Save.</div></div>
+  </section>
+
+  <!-- PRODUCTS -->
+  <section id="products" class="section" data-default-tab="all">
+    <div class="section-header"><h2>Product Management</h2></div>
+    <div class="tabs" data-tabs="products">
+      <button class="tab" data-tab="all">All Products</button>
+      <button class="tab" data-tab="approvals">Approve/Reject</button>
+      <button class="tab" data-tab="categories">Categories</button>
+    </div>
+
+    <div class="tab-panel" data-panel="all">
+      <div class="table-wrap" data-table>
+        <div class="table-tools">
+          <input class="input dt-search" placeholder="Search products..." />
+          <label class="muted">Rows
+            <select class="dt-size"><option>5</option><option selected>10</option><option>20</option></select>
+          </label>
+          <button class="btn" data-export-csv>Export CSV</button>
+          <span class="muted" data-dt-info></span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table"><thead><tr>
+            <th>ID</th><th>Product</th><th>Seller</th><th>Price</th><th>Qty</th><th>Status</th>
+          </tr></thead><tbody id="products-body"></tbody></table>
+        </div>
+        <div class="pagination" data-dt-pager></div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="approvals"><div class="card">Pending product approvals will appear here.</div></div>
+    <div class="tab-panel" data-panel="categories"><div class="card">Categories manager: add/edit/remove categories.</div></div>
+  </section>
+
+  <!-- PRICES -->
+  <section id="prices" class="section" data-default-tab="table">
+    <div class="section-header"><h2>Live Market Prices</h2></div>
+    <div class="tabs" data-tabs="prices">
+      <button class="tab" data-tab="table">Price Table</button>
+      <button class="tab" data-tab="trends">Price Trends</button>
+      <button class="tab" data-tab="sources">Sources</button>
+    </div>
+        <div class="tab-panel" data-panel="table">
+      <div class="table-wrap">
+        <div class="table-tools">
+          <input class="input" placeholder="Search govt prices..." id="govtSearch" />
+          <label class="muted">Rows
+            <select class="dt-size" id="govtSize"><option>10</option><option selected>20</option><option>50</option></select>
+          </label>
+
+          <input type="file" id="govtCsvInput" accept=".csv" style="display:none" />
+          <button class="btn" id="btnGovtUpload">Upload CSV</button>
+          <button class="btn" id="btnGovtSample">Download Sample CSV</button>
+
+          <span class="muted" id="govtInfo" style="margin-left:8px"></span>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>Product</th><th>Price</th><th>Unit</th><th>Location</th><th>Last Updated</th><th>Actions</th></tr></thead>
+            <tbody id="govtPricesTbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="govtPricesPager"></div>
+      </div>
+    </div>
+
+    <!-- Edit Govt price modal -->
+    <div id="modal-edit-govt" class="modal" role="dialog" aria-modal="true">
+      <div class="box">
+        <div class="row"><h3>Edit Govt Price</h3><span class="close" data-close>✕</span></div>
+        <div style="display:grid;gap:8px">
+          <input id="editProduct" class="input" placeholder="Product name" />
+          <input id="editUnit" class="input" placeholder="Unit (e.g., kg)" />
+          <input id="editPrice" class="input" type="number" />
+          <input id="editDivision" class="input" placeholder="Division" />
+          <input id="editDistrict" class="input" placeholder="District" />
+          <input id="editCity" class="input" placeholder="City" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px">
+          <button class="btn" data-close>Cancel</button>
+          <button class="btn primary" id="btnSaveGovtEdit">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="trends"><canvas id="chartPrices" class="chart"></canvas></div>
+    <div class="tab-panel" data-panel="sources"><div class="card">Configure API/manual sources and priorities.</div></div>
+  </section>
+
+    <!-- SELLER MONITORING -->
+  <section id="seller-monitor" class="section" data-default-tab="overpriced">
+    <div class="section-header">
+      <h2>Seller Monitoring</h2>
+    </div>
+    <div class="card">
+      <div class="sub">Overpriced products (Seller price > Govt price × 1.2)</div>
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Seller</th><th>Product</th><th>Seller Price</th><th>Govt Price</th><th>Diff %</th><th>Action</th></tr>
+            </thead>
+            <tbody id="monitorTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUYER REPORTS -->
+  <section id="buyer-reports" class="section" data-default-tab="list">
+    <div class="section-header">
+      <h2>Buyer Reports</h2>
+    </div>
+    <div class="card">
+      <div class="sub">Reports from buyers (price anomaly / suspicious listing)</div>
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>ID</th><th>Product</th><th>Seller</th><th>Issue</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="buyerReportsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- SUBSIDY -->
+  <section id="subsidy" class="section" data-default-tab="pending">
+    <div class="section-header"><h2>Subsidy Management</h2></div>
+    <div class="tabs" data-tabs="subsidy">
+      <button class="tab" data-tab="pending">Pending</button>
+      <button class="tab" data-tab="history">History</button>
+      <button class="tab" data-tab="board">Announcement Board</button>
+      <button class="tab" data-tab="automation">Automated Notifications</button>
+    </div>
+    <div class="tab-panel" data-panel="pending">
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table><thead><tr><th>ID</th><th>Farmer</th><th>Program</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody><tr><td>S-221</td><td>Farmer Z</td><td>Fertilizer</td><td>৳5,000</td><td><span class="status">Pending</span></td><td><button class="btn green">Approve</button> <button class="btn">Reject</button></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="history"><div class="card">Past approvals/rejections with filters.</div></div>
+    <div class="tab-panel" data-panel="board"><div class="card">Create subsidy announcements for farmers.</div></div>
+    <div class="tab-panel" data-panel="automation"><div class="card">Rule builder for automatic notifications.</div></div>
+  </section>
+
+  <!-- ORDERS -->
+  <section id="orders" class="section" data-default-tab="all">
+    <div class="section-header"><h2>Transactions & Orders</h2></div>
+    <div class="tabs" data-tabs="orders">
+      <button class="tab" data-tab="all">All Transactions</button>
+      <button class="tab" data-tab="revenue">Revenue Reports</button>
+      <button class="tab" data-tab="export">Export</button>
+    </div>
+    <div class="tab-panel" data-panel="all">
+      <div class="table-wrap" data-table>
+        <div class="table-tools">
+          <input class="input dt-search" placeholder="Search orders..." />
+          <label class="muted">Rows <select class="dt-size"><option>5</option><option selected>10</option><option>20</option></select></label>
+          <button class="btn" data-export-csv>Export CSV</button>
+          <span class="muted" data-dt-info></span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table"><thead><tr><th>Order ID</th><th>Buyer</th><th>Products</th><th>Qty</th><th>Total</th><th>Status</th></tr></thead><tbody id="orders-body"></tbody></table>
+        </div>
+        <div class="pagination" data-dt-pager></div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="revenue"><canvas id="chartRevenue" class="chart"></canvas></div>
+    <div class="tab-panel" data-panel="export"><div class="card">Export CSV/PDF (CSV provided via buttons on each table).</div></div>
+  </section>
+
+  <!-- OCCASION -->
+  <section id="occasion" class="section" data-default-tab="manage">
+    <div class="section-header"><h2>Occasion Campaigns</h2></div>
+    <div class="tabs" data-tabs="occasion">
+      <button class="tab" data-tab="manage">Manage Campaigns</button>
+      <button class="tab" data-tab="approvals">Approve Seller Products</button>
+      <button class="tab" data-tab="featured">Featured Items</button>
+    </div>
+    <div class="tab-panel" data-panel="manage"><div class="card">Create/Update campaigns: name, dates, categories, discounts, status.</div></div>
+    <div class="tab-panel" data-panel="approvals"><div class="card">Seller submissions list with Approve/Reject.</div></div>
+    <div class="tab-panel" data-panel="featured"><div class="card">Pick items to feature on homepage.</div></div>
+  </section>
+
+  <!-- REPORTS -->
+  <section id="reports" class="section" data-default-tab="overview">
+    <div class="section-header"><h2>Reports & Analytics</h2></div>
+    <div class="tabs" data-tabs="reports">
+      <button class="tab" data-tab="overview">Overview</button>
+      <button class="tab" data-tab="users">User Growth</button>
+      <button class="tab" data-tab="products">Product Trends</button>
+      <button class="tab" data-tab="subsidy">Subsidy Trends</button>
+      <button class="tab" data-tab="finance">Financial</button>
+    </div>
+    <div class="tab-panel" data-panel="overview"><div class="card">Choose a tab to see detailed charts.</div></div>
+    <div class="tab-panel" data-panel="users"><canvas id="rUsers" class="chart"></canvas></div>
+    <div class="tab-panel" data-panel="products"><canvas id="rProducts" class="chart"></canvas></div>
+    <div class="tab-panel" data-panel="subsidy"><canvas id="rSubsidy" class="chart"></canvas></div>
+    <div class="tab-panel" data-panel="finance"><canvas id="rFinance" class="chart"></canvas></div>
+  </section>
+
+  <!-- WEATHER -->
+  <section id="weather" class="section" data-default-tab="live">
+    <div class="section-header"><h2>Weather & Advisory</h2></div>
+    <div class="tabs" data-tabs="weather">
+      <button class="tab" data-tab="live">Live Weather</button>
+      <button class="tab" data-tab="tasks">Task Recommendations</button>
+      <button class="tab" data-tab="notify">Send Notifications</button>
+    </div>
+    <div class="tab-panel" data-panel="live"><div class="card">Dhaka: Heavy rain, 29°C – auto advisory rules applied.</div></div>
+    <div class="tab-panel" data-panel="tasks"><div class="card">If rain ≥70% → fish farmers increase aeration; poultry keep litter dry; crops delay irrigation.</div></div>
+    <div class="tab-panel" data-panel="notify"><div class="card">Choose audience & send weather advisory push notification.</div></div>
+  </section>
+
+  <!-- DIAGNOSIS -->
+  <section id="diagnosis" class="section" data-default-tab="reports">
+    <div class="section-header"><h2>Disease Diagnosis</h2></div>
+    <div class="tabs" data-tabs="diagnosis">
+      <button class="tab" data-tab="reports">Farmer Reports</button>
+      <button class="tab" data-tab="images">Crop/Animal Images</button>
+      <button class="tab" data-tab="solutions">Suggested Solutions</button>
+      <button class="tab" data-tab="approve">Approve Response</button>
+    </div>
+    <div class="tab-panel" data-panel="reports">
+      <div class="table-wrap" data-table>
+        <div class="table-tools">
+          <input class="input dt-search" placeholder="Search cases..." />
+          <label class="muted">Rows <select class="dt-size"><option>5</option><option selected>10</option></select></label>
+          <span class="muted" data-dt-info></span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table"><thead><tr><th>Case ID</th><th>Farmer</th><th>Type</th><th>Attachment</th><th>Suggested</th><th>Status</th></tr></thead><tbody>
+            <tr><td>D-7001</td><td>Farmer J</td><td>Crop (Leaf)</td><td>leaf.jpg</td><td>Blight → Copper spray</td><td>Pending</td></tr>
+            <tr><td>D-7002</td><td>Farmer S</td><td>Poultry</td><td>broiler.png</td><td>Heat stress → ventilation</td><td>Pending</td></tr>
+          </tbody></table>
+        </div>
+        <div class="pagination" data-dt-pager></div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="images"><div class="card">Upload & preview images for ML review.</div></div>
+    <div class="tab-panel" data-panel="solutions"><div class="card">System-proposed solutions; allow edits.</div></div>
+    <div class="tab-panel" data-panel="approve"><div class="card">Approve/deny system responses and send to farmer.</div></div>
+  </section>
+
+  <!-- ANNOUNCEMENTS -->
+  <section id="announce" class="section" data-default-tab="list">
+    <div class="section-header"><h2>Announcements</h2></div>
+    <div class="tabs" data-tabs="announce"><button class="tab" data-tab="list">Create/Manage</button><button class="tab" data-tab="push">Push Notifications</button></div>
+    <div class="tab-panel" data-panel="list"><div class="card">Create & schedule announcements.</div></div>
+    <div class="tab-panel" data-panel="push"><div class="card">Send push notifications to segments.</div></div>
+  </section>
+
+  <!-- SUPPORT -->
+  <section id="support" class="section" data-default-tab="tickets">
+    <div class="section-header"><h2>Support & Help Desk</h2></div>
+    <div class="tabs" data-tabs="support"><button class="tab" data-tab="tickets">Tickets</button><button class="tab" data-tab="assign">Assign</button><button class="tab" data-tab="resolve">Resolve/Close</button></div>
+    <div class="tab-panel" data-panel="tickets"><div class="card">Ticket queue with statuses.</div></div>
+    <div class="tab-panel" data-panel="assign"><div class="card">Assign tickets to admins/experts.</div></div>
+    <div class="tab-panel" data-panel="resolve"><div class="card">Resolve and close workflow.</div></div>
+  </section>
+
+  <!-- CMS & MARKETING -->
+  <section id="cms" class="section" data-default-tab="pages"><div class="section-header"><h2>CMS Pages</h2></div><div class="tabs" data-tabs="cms"><button class="tab" data-tab="pages">Pages</button></div><div class="tab-panel" data-panel="pages"><div class="card">Manage static pages and content.</div></div></section>
+  <section id="marketing" class="section" data-default-tab="promotions">
+    <div class="section-header"><h2>Marketing & Promotions</h2></div>
+    <div class="tabs" data-tabs="marketing"><button class="tab" data-tab="promotions">Promotions & Banners</button><button class="tab" data-tab="coupons">Coupons</button><button class="tab" data-tab="performance">Performance</button></div>
+    <div class="tab-panel" data-panel="promotions"><div class="card">Upload banners & schedule promos.</div></div>
+    <div class="tab-panel" data-panel="coupons"><div class="card">Create discount codes.</div></div>
+    <div class="tab-panel" data-panel="performance"><div class="card">Campaign performance overview.</div></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="section" data-default-tab="general">
+    <div class="section-header"><h2>Admin Settings</h2></div>
+    <div class="tabs" data-tabs="settings"><button class="tab" data-tab="profile">Profile</button><button class="tab" data-tab="general">System</button><button class="tab" data-tab="notifications">Notification Rules</button></div>
+    <div class="tab-panel" data-panel="profile"><div class="card">Profile form placeholder.</div></div>
+    <div class="tab-panel" data-panel="general"><div class="card">System settings (payments, thresholds).</div></div>
+    <div class="tab-panel" data-panel="notifications"><div class="card">Rules for alerts and push messages.</div></div>
+  </section>
+
+</main>
+
+<footer><div class="inner"><div>© 2025 SmartFarmer Admin</div><div>Version 1.0 · Support · Privacy</div></div></footer>
+
+<!-- Modals -->
+<div id="modal-approve" class="modal" role="dialog" aria-modal="true">
+  <div class="box"><div class="row"><h3>Approve Subsidies</h3><span class="close" data-close>✕</span></div>
+    <p>Review and approve pending subsidy requests.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn">Cancel</button><button class="btn green">Approve Selected</button></div>
+  </div>
+</div>
+<div id="modal-campaign" class="modal" role="dialog" aria-modal="true">
+  <div class="box"><div class="row"><h3>Create Campaign</h3><span class="close" data-close>✕</span></div>
+    <p>Define name, dates, categories and discount rules.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn">Close</button><button class="btn primary">Continue</button></div>
+  </div>
+</div>
+<div id="modal-announce" class="modal" role="dialog" aria-modal="true">
+  <div class="box">
+    <div class="row"><h3>Post Announcement</h3><span class="close" data-close>✕</span></div>
+    <div style="display:grid;gap:8px">
+      <input id="annTitle" class="input" placeholder="Title (e.g., Heavy rain advisory)" />
+      <textarea id="annMsg" class="input" rows="3" placeholder="Message"></textarea>
+      <label class="muted">Type
+        <select id="annType">
+          <option value="Info">Info</option>
+          <option value="Alert">Alert</option>
+          <option value="System">System</option>
+        </select>
+      </label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="btnAnnSave">Post</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* ---------- Profile Dropdown ---------- */
+const profileBtn = document.getElementById('profileBtn');
+const profileMenu = document.getElementById('profileMenu');
+profileBtn.addEventListener('click', ()=> profileMenu.style.display = profileMenu.style.display==='block' ? 'none' : 'block');
+document.addEventListener('click', e=>{
+  if(!profileMenu.contains(e.target) && !profileBtn.contains(e.target)) profileMenu.style.display='none';
+});
+
+/* ---------- Sidebar toggle + remember scroll + expanders ---------- */
+const sidebar = document.getElementById('sidebar');
+const hamburger = document.getElementById('hamburger');
+hamburger.addEventListener('click',()=> sidebar.classList.toggle('show'));
+sidebar.addEventListener('scroll',()=> localStorage.setItem('sf.sidebar.scroll', sidebar.scrollTop));
+sidebar.scrollTop = +localStorage.getItem('sf.sidebar.scroll') || 0;
+
+document.querySelectorAll('.expander').forEach(btn=>{
+  const key = btn.getAttribute('data-expands');
+  const menu = document.querySelector(`.submenu[data-menu="${key}"]`);
+  const open = localStorage.getItem('sf.menu.'+key)==='1';
+  if(open) menu.style.display='block';
+  btn.addEventListener('click', ()=>{
+    const show = menu.style.display!=='block';
+    menu.style.display = show?'block':'none';
+    localStorage.setItem('sf.menu.'+key, show?'1':'0');
+  });
+});
+
+// === Sidebar Navigation Handler ===
+document.querySelectorAll('.sidebar a').forEach(link => {
+  link.addEventListener('click', function (e) {
+    e.preventDefault();
+    const target = this.getAttribute('data-section');
+    loadSection(target);
+  });
+});
+
+// === Load Section Content Dynamically ===
+function loadSection(section) {
+  const content = document.getElementById('main-content');
+  content.innerHTML = ""; // Clear old content
+
+  switch (section) {
+    // ================= USER MANAGEMENT =================
+    case "user-view-all":
+      content.innerHTML = `
+        <h2>👥 All Users</h2>
+        <table class="data-table">
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Email</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>Ali</td><td>ali@mail.com</td><td>Active</td>
+              <td><button class="btn-sm">Edit</button> <button class="btn-sm">Block</button></td></tr>
+            <tr><td>2</td><td>Sara</td><td>sara@mail.com</td><td>Blocked</td>
+              <td><button class="btn-sm">Edit</button> <button class="btn-sm">Unblock</button></td></tr>
+          </tbody>
+        </table>`;
+      break;
+
+    case "user-approve-block":
+      content.innerHTML = `
+        <h2>✅ Approve / Block Users</h2>
+        <p>Select pending users and approve/block them.</p>
+        <button class="btn">Approve Selected</button>
+        <button class="btn danger">Block Selected</button>`;
+      break;
+
+    case "user-edit-delete":
+      content.innerHTML = `
+        <h2>✏️ Edit / Delete Users</h2>
+        <form>
+          <label>User ID: <input type="text" placeholder="Enter User ID"></label>
+          <button class="btn">Edit</button>
+          <button class="btn danger">Delete</button>
+        </form>`;
+      break;
+
+    case "user-activity-logs":
+      content.innerHTML = `
+        <h2>📜 User Activity Logs</h2>
+        <ul class="logs">
+          <li>[10:20 AM] Ali logged in</li>
+          <li>[10:25 AM] Sara updated profile</li>
+          <li>[10:30 AM] Admin blocked user #2</li>
+        </ul>`;
+      break;
+
+    default:
+      content.innerHTML = `<h2>🔍 Select a subsection from the sidebar.</h2>`;
+  }
+}
+
+
+/* -------------------- Modal open/close ------------------- */
+document.querySelectorAll('[data-open]').forEach(b=>{
+  b.addEventListener('click', ()=> document.querySelector(b.dataset.open).classList.add('show'));
+});
+document.querySelectorAll('.modal [data-close], .modal').forEach(el=>{
+  el.addEventListener('click', (e)=> {
+    if(e.target.classList.contains('modal') || e.target.hasAttribute('data-close')){
+      e.currentTarget.closest('.modal').classList.remove('show');
+    }
+  });
+});
+
+/* -------------------- Tiny Router (#section/subtab) ------------------- */
+const sections = Array.from(document.querySelectorAll('.section'));
+const sectionById = Object.fromEntries(sections.map(s=>[s.id,s]));
+const defaultTab = (secId)=> sectionById[secId]?.getAttribute('data-default-tab') || 'home';
+
+function activateTabs(sectionEl, tabKey){
+  const tabs = sectionEl.querySelectorAll('.tab');
+  const panels = sectionEl.querySelectorAll('.tab-panel');
+  tabs.forEach(t=> t.classList.toggle('active', t.dataset.tab===tabKey));
+  panels.forEach(p=> p.classList.toggle('active', p.dataset.panel===tabKey));
+}
+
+function ensureParentMenuOpen(secId){
+  // open the related submenu group if exists
+  const link = sidebar.querySelector(`a[href^="#${secId}/"]`);
+  const menu = link?.closest('.submenu');
+  if(menu && menu.style.display!=='block'){
+    menu.style.display='block';
+    const key = menu.getAttribute('data-menu');
+    localStorage.setItem('sf.menu.'+key,'1');
+  }
+}
+
+function highlightSidebar(sec, sub){
+  sidebar.querySelectorAll('.link, .submenu a').forEach(n=> n.classList.remove('active'));
+  const target = sidebar.querySelector(`a[href="#${sec}/${sub}"]`) ||
+                 sidebar.querySelector(`a[href^="#${sec}/"]`) ||
+                 sidebar.querySelector(`a[href="#${sec}"]`);
+  target?.classList.add('active');
+}
+
+function setActiveSection(secId, tabKey){
+  sections.forEach(s=> s.classList.remove('active'));
+  const sec = sectionById[secId] || sectionById['dashboard'];
+  sec.classList.add('active');
+  const key = tabKey || defaultTab(sec.id);
+  activateTabs(sec, key);
+  initTables(sec);
+  drawChartsIfAny(sec);
+  highlightSidebar(secId, key);
+  ensureParentMenuOpen(secId);
+  if (window.innerWidth < 981) sidebar.classList.remove('show');
+}
+
+function parseHash(){
+  const raw = (location.hash || '#dashboard/home').slice(1);
+  const [sec, sub] = raw.split('/');
+  return [sec || 'dashboard', sub || defaultTab(sec || 'dashboard')];
+}
+
+function navigate(){
+  const [sec, sub] = parseHash();
+  setActiveSection(sec, sub);
+}
+window.addEventListener('hashchange', navigate);
+document.querySelectorAll('[data-route]').forEach(a=>{
+  a.addEventListener('click', (e)=>{ e.preventDefault(); history.pushState(null,'',a.getAttribute('href')); navigate(); });
+});
+navigate();
+
+/* ------------------------- Table Helper ------------------------- */
+class LiteTable{
+  constructor(wrapper){
+    this.wrapper=wrapper;
+    this.table=wrapper.querySelector('table.data-table')||wrapper.querySelector('table');
+    this.tbody=this.table.querySelector('tbody');
+    this.rows=Array.from(this.tbody.rows);
+    this.search=wrapper.querySelector('.dt-search');
+    this.sizeSel=wrapper.querySelector('.dt-size');
+    this.info=wrapper.querySelector('[data-dt-info]');
+    this.pager=wrapper.querySelector('[data-dt-pager]');
+    this.state={page:1,size:Number(this.sizeSel?.value||10),q:''};
+    this.bind(); this.render();
+  }
+  bind(){
+    this.search?.addEventListener('input',()=>{this.state.q=this.search.value.toLowerCase();this.state.page=1;this.render();});
+    this.sizeSel?.addEventListener('change',()=>{this.state.size=Number(this.sizeSel.value);this.state.page=1;this.render();});
+    this.wrapper.querySelector('[data-export-csv]')?.addEventListener('click',()=>this.exportCSV());
+  }
+  get filtered(){
+    if(!this.state.q) return this.rows;
+    return this.rows.filter(r=>r.innerText.toLowerCase().includes(this.state.q));
+  }
+  render(){
+    const list=this.filtered;
+    const pages=Math.max(1,Math.ceil(list.length/this.state.size));
+    this.state.page=Math.min(this.state.page,pages);
+    const start=(this.state.page-1)*this.state.size;
+    const view=list.slice(start,start+this.state.size);
+    this.tbody.innerHTML=''; view.forEach(tr=>this.tbody.appendChild(tr));
+    if(this.info){
+      const from=list.length?start+1:0, to=start+view.length;
+      this.info.textContent=`Showing ${from}-${to} of ${list.length}`;
+    }
+    if(this.pager){
+      this.pager.innerHTML='';
+      const prev=document.createElement('button'); prev.textContent='Prev'; prev.className='pg-btn'; prev.disabled=this.state.page===1;
+      prev.onclick=()=>{this.state.page--; this.render();};
+      const next=document.createElement('button'); next.textContent='Next'; next.className='pg-btn'; next.disabled=this.state.page===pages;
+      next.onclick=()=>{this.state.page++; this.render();};
+      const label=document.createElement('span'); label.className='muted'; label.style.margin='0 8px'; label.textContent=`Page ${this.state.page} / ${pages}`;
+      this.pager.append(prev,label,next);
+    }
+  }
+  exportCSV(){
+    const rows=[...this.table.querySelectorAll('tr')].map(tr=>[...tr.children].map(td=>`"${td.innerText.replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob=new Blob([rows],{type:'text/csv;charset=utf-8;'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='table.csv'; a.click(); URL.revokeObjectURL(a.href);
+  }
+}
+function initTables(scope=document){
+  scope.querySelectorAll('[data-table]').forEach(w=>{ if(!w.__lite){ w.__lite=new LiteTable(w);} });
+}
+
+/* ---------------------- Demo Data Injection ---------------------- */
+(function seed(){
+  const uBody=document.getElementById('users-body');
+  const names=['Rahim','Karim','Hasan','Rina','Fahim','Jasim','Tania','Sohel','Ovi','Mitu','Pari','Shafin','Niloy','Salma','Borna'];
+  const roles=['Farmer','Buyer','Seller','Admin'];
+  for(let i=1;i<=35;i++){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>U-${1000+i}</td><td>${names[i%names.length]}</td><td>${roles[i%roles.length]}</td><td>${i%3?'Active':'Pending'}</td><td>${8+i%12}:0${i%6}</td>`;
+    uBody.appendChild(tr);
+  }
+  const pBody=document.getElementById('products-body');
+  const prods=['Rice','Tilapia','Onion','Broiler','Tomato','Wheat','Maize','Eggs','Milk','Potato'];
+  const sellers=['Farmer A','Farmer B','Co-op X','Agro Ltd'];
+  for(let i=1;i<=42;i++){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>P-${2000+i}</td><td>${prods[i%prods.length]}</td><td>${sellers[i%sellers.length]}</td><td>৳${(40+i%50)}</td><td>${10+i%90}</td><td>${i%2?'Active':'Inactive'}</td>`;
+    pBody.appendChild(tr);
+  }
+  const oBody=document.getElementById('orders-body');
+  for(let i=1;i<=38;i++){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>O-${1000+i}</td><td>${names[(i+3)%names.length]}</td><td>${prods[(i+2)%prods.length]}</td><td>${(i%7)+1}</td><td>৳${(i*97)%5000+500}</td><td>${['Pending','Processing','Shipped','Completed'][i%4]}</td>`;
+    oBody.appendChild(tr);
+  }
+})();
+
+/* ---------------------- Simple Canvas Charts ---------------------- */
+function drawLineChart(canvasId, series, opts={}){
+  const c=document.getElementById(canvasId); if(!c) return;
+  const ctx=c.getContext('2d');
+  const W=c.clientWidth, H=c.clientHeight; c.width=W*2; c.height=H*2; ctx.scale(2,2);
+  ctx.clearRect(0,0,W,H);
+  // padding
+  const pad=30, left=pad*1.4, right=W-pad, top=pad*.8, bottom=H-pad*1.2;
+  // axes
+  ctx.strokeStyle='#d1d5db'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(left,top); ctx.lineTo(left,bottom); ctx.lineTo(right,bottom); ctx.stroke();
+  // grid
+  const gy=4; for(let i=1;i<=gy;i++){const y=top+(bottom-top)*(i/gy); ctx.beginPath(); ctx.moveTo(left,y); ctx.lineTo(right,y); ctx.stroke();}
+  const data=series; const max=Math.max(...data)*1.15, min=0;
+  const step=(right-left)/(data.length-1||1);
+  ctx.strokeStyle=opts.color||'#2563eb'; ctx.lineWidth=2; ctx.beginPath();
+  data.forEach((v,i)=>{ const x=left+i*step; const y=bottom-(v-min)/(max-min)*(bottom-top); if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.stroke();
+  // points
+  ctx.fillStyle=opts.pt||'#3b82f6';
+  data.forEach((v,i)=>{ const x=left+i*step; const y=bottom-(v-min)/(max-min)*(bottom-top); ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill(); });
+}
+
+function drawChartsIfAny(scope=document){
+  // Dashboard
+  if(scope.querySelector('#chartUsers')) drawLineChart('chartUsers',[120,130,150,170,160,180,210,240,260,300,320,340]);
+  if(scope.querySelector('#chartSales')) drawLineChart('chartSales',[20,32,28,40,44,50,46,58,62,75,80,95],{color:'#10b981',pt:'#059669'});
+  // Prices & Reports
+  if(scope.querySelector('#chartPrices')) drawLineChart('chartPrices',[46,47,49,52,55,53,51,50,54,56,58,60]);
+  if(scope.querySelector('#chartRevenue')) drawLineChart('chartRevenue',[12,18,15,22,28,25,30,33,31,36,40,44],{color:'#7c3aed',pt:'#6d28d9'});
+  if(scope.querySelector('#rUsers')) drawLineChart('rUsers',[100,120,130,150,180,190,210,230,260,280,300,320]);
+  if(scope.querySelector('#rProducts')) drawLineChart('rProducts',[40,42,44,50,56,60,63,65,68,70,74,78],{color:'#f59e0b',pt:'#d97706'});
+  if(scope.querySelector('#rSubsidy')) drawLineChart('rSubsidy',[5,8,7,10,12,15,14,18,16,19,21,25],{color:'#ef4444',pt:'#dc2626'});
+  if(scope.querySelector('#rFinance')) drawLineChart('rFinance',[22,24,26,28,30,33,35,37,40,42,45,48],{color:'#0ea5e9',pt:'#0284c7'});
+}
+drawChartsIfAny(document);
+
+/* ---------------------- Dashboard Alerts/Announcements ---------------------- */
+const ALERTS_KEY = 'sf.alerts';
+
+function loadAlerts(){ try{ return JSON.parse(localStorage.getItem(ALERTS_KEY) || '[]'); }catch(_){ return []; } }
+function saveAlerts(list){ localStorage.setItem(ALERTS_KEY, JSON.stringify(list)); updateBell(list.length); renderAlerts(); }
+function updateBell(n){
+  const bell = document.getElementById('bell');
+  if(!bell) return;
+  bell.setAttribute('data-count', n);
+  bell.classList.toggle('badged', n > 0);
+}
+function renderAlerts(){
+  const tbody = document.getElementById('alerts-body');
+  if(!tbody) return;
+  const list = loadAlerts().slice().reverse(); // newest first
+  tbody.innerHTML = '';
+  list.forEach(a=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${a.time}</td><td>${a.type}</td><td>${a.title}</td><td>${a.msg}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+function seedDefaultAlerts(){
+  if(loadAlerts().length) { updateBell(loadAlerts().length); return; }
+  const now = new Date();
+  const base = [
+    {time: now.toLocaleString(), type:'Alert', title:'New Subsidy Requests', msg:'5 requests pending approval.'},
+    {time: now.toLocaleString(), type:'Info',  title:'User Growth', msg:'This week up by 3.2%'},
+    {time: now.toLocaleString(), type:'System',title:'Maintenance', msg:'Tonight 12:00–12:30 AM (BDT)'}
+  ];
+  saveAlerts(base);
+}
+seedDefaultAlerts();
+
+
+/* ========== Govt Prices / Seller Monitor / Buyer Reports ========== */
+(function(){
+  const GOVT_KEY = 'sf.govt_govt_prices_v1';
+  const REPORTS_KEY = 'sf.govt_buyer_reports_v1';
+  let govtPager = { page:1, size:20 };
+
+  /* --- helpers --- */
+  function loadGovtPrices(){
+    try{ return JSON.parse(localStorage.getItem(GOVT_KEY)) || []; }catch(e){ return []; }
+  }
+  function saveGovtPrices(list){
+    localStorage.setItem(GOVT_KEY, JSON.stringify(list||[]));
+    renderGovtPriceTable();
+    // create alert
+    const listAlerts = loadAlerts();
+    listAlerts.push({ time:new Date().toLocaleString(), type:'Price', title:'Govt Price Updated', msg:`${(list||[]).length} rows in table` });
+    saveAlerts(listAlerts);
+    toast('Govt price table updated');
+  }
+
+  function seedGovtDefaults(){
+    const cur = loadGovtPrices();
+    if(cur.length) return;
+    const sample = [
+      { product:'Rice', unit:'kg', price:46, division:'All', district:'All', city:'All', updated: new Date().toLocaleString() },
+      { product:'Tilapia', unit:'kg', price:210, division:'All', district:'All', city:'All', updated: new Date().toLocaleString() },
+      { product:'Onion', unit:'kg', price:120, division:'All', district:'All', city:'All', updated: new Date().toLocaleString() }
+    ];
+    saveGovtPrices(sample);
+  }
+
+  /* --- render Govt price table --- */
+  function renderGovtPriceTable(){
+    const all = loadGovtPrices();
+    const q = (document.getElementById('govtSearch')?.value || '').toLowerCase();
+    govtPager.size = Number(document.getElementById('govtSize')?.value || govtPager.size);
+    let list = all.slice();
+    if(q) list = list.filter(r=> (r.product||'').toLowerCase().includes(q) || (r.division||'').toLowerCase().includes(q));
+    const total = list.length;
+    const pages = Math.max(1, Math.ceil(total / govtPager.size));
+    govtPager.page = Math.min(govtPager.page, pages);
+    const start = (govtPager.page -1)*govtPager.size;
+    const rows = list.slice(start, start+govtPager.size);
+
+    const tbody = document.getElementById('govtPricesTbody');
+    tbody.innerHTML = '';
+    rows.forEach((r, idx)=>{
+      const globalIndex = start + idx;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHTML(r.product)}</td>
+        <td>৳${Number(r.price).toLocaleString()}</td>
+        <td>${escapeHTML(r.unit||'')}</td>
+        <td>${escapeHTML([r.division, r.district, r.city].filter(Boolean).join(' • '))}</td>
+        <td>${escapeHTML(r.updated||'')}</td>
+        <td>
+          <button class="btn" data-act="edit" data-i="${globalIndex}">Edit</button>
+          <button class="btn danger" data-act="del" data-i="${globalIndex}">Delete</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+
+    // pager
+    const pagerEl = document.getElementById('govtPricesPager');
+    pagerEl.innerHTML = '';
+    const prev = document.createElement('button'); prev.textContent='‹ Prev'; prev.className='pg-btn'; prev.disabled = govtPager.page===1;
+    prev.onclick = ()=>{ govtPager.page--; renderGovtPriceTable(); };
+    const next = document.createElement('button'); next.textContent='Next ›'; next.className='pg-btn'; next.disabled = govtPager.page===pages;
+    next.onclick = ()=>{ govtPager.page++; renderGovtPriceTable(); };
+    const info = document.createElement('span'); info.className='muted'; info.style.margin='0 8px'; info.textContent=`Page ${govtPager.page} of ${pages} • ${total} items`;
+    pagerEl.append(prev, info, next);
+  }
+
+  /* --- CSV parse (very simple) --- */
+  function parseCSVText(txt){
+    const lines = txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    if(lines.length===0) return [];
+    const header = lines[0].split(',').map(h=>h.trim().toLowerCase());
+    const maps = header.map(h=>{
+      if(h.includes('product')) return 'product';
+      if(h.includes('unit')) return 'unit';
+      if(h.includes('price')) return 'price';
+      if(h.includes('division')) return 'division';
+      if(h.includes('district')) return 'district';
+      if(h.includes('city')) return 'city';
+      if(h.includes('date')||h.includes('updated')) return 'updated';
+      return h;
+    });
+    const rows = [];
+    for(let i=1;i<lines.length;i++){
+      const cols = lines[i].split(',').map(c=>c.trim());
+      if(cols.length===0) continue;
+      const obj = {};
+      maps.forEach((k, j)=> obj[k] = cols[j] || '');
+      // normalize
+      obj.price = Number(obj.price || 0);
+      if(!obj.updated) obj.updated = new Date().toLocaleString();
+      rows.push(obj);
+    }
+    return rows;
+  }
+
+  /* --- CSV upload handlers --- */
+  document.getElementById('btnGovtUpload')?.addEventListener('click', ()=> document.getElementById('govtCsvInput').click());
+  document.getElementById('govtCsvInput')?.addEventListener('change', (e)=>{
+    const f = e.target.files[0];
+    if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{
+      const parsed = parseCSVText(String(rd.result || ''));
+      // replace existing table with incoming: (choice) append or replace — we will replace for simplicity
+      saveGovtPrices(parsed);
+      govtPager.page = 1;
+      renderGovtPriceTable();
+      toast(`${parsed.length} rows imported`);
+    };
+    rd.readAsText(f);
+  });
+
+  document.getElementById('btnGovtSample')?.addEventListener('click', ()=>{
+    const csv = 'product,unit,price,division,district,city,updated\nRice,kg,46,All,All,All,' + new Date().toLocaleDateString() + '\nTilapia,kg,210,All,All,All,' + new Date().toLocaleDateString();
+    const blob = new Blob([csv], { type:'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download='govt_prices_sample.csv'; a.click(); URL.revokeObjectURL(a.href);
+  });
+
+  // Edit / Delete actions in govt table
+  document.getElementById('govtPricesTbody')?.addEventListener('click', (e)=>{
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    const act = btn.getAttribute('data-act');
+    const i = Number(btn.getAttribute('data-i'));
+    const list = loadGovtPrices();
+    if(act==='del'){
+      if(confirm('Delete this price entry?')){
+        list.splice(i,1); saveGovtPrices(list); renderGovtPriceTable();
+      }
+    } else if(act==='edit'){
+      const row = list[i];
+      if(!row) return;
+      document.getElementById('editProduct').value = row.product||'';
+      document.getElementById('editUnit').value = row.unit||'';
+      document.getElementById('editPrice').value = row.price||'';
+      document.getElementById('editDivision').value = row.division||'';
+      document.getElementById('editDistrict').value = row.district||'';
+      document.getElementById('editCity').value = row.city||'';
+      // store index
+      document.getElementById('modal-edit-govt').dataset.editIndex = i;
+      document.querySelector('#modal-edit-govt')?.classList.add('show');
+    }
+  });
+
+  // Save edit
+  document.getElementById('btnSaveGovtEdit')?.addEventListener('click', ()=>{
+    const i = Number(document.getElementById('modal-edit-govt').dataset.editIndex);
+    const list = loadGovtPrices();
+    if(i<0 || !list[i]) return;
+    list[i].product = document.getElementById('editProduct').value.trim();
+    list[i].unit = document.getElementById('editUnit').value.trim();
+    list[i].price = Number(document.getElementById('editPrice').value) || 0;
+    list[i].division = document.getElementById('editDivision').value.trim();
+    list[i].district = document.getElementById('editDistrict').value.trim();
+    list[i].city = document.getElementById('editCity').value.trim();
+    list[i].updated = new Date().toLocaleString();
+    saveGovtPrices(list);
+    document.querySelector('#modal-edit-govt')?.classList.remove('show');
+  });
+
+  // search & size events
+  document.getElementById('govtSearch')?.addEventListener('input', ()=>{ govtPager.page = 1; renderGovtPriceTable(); });
+  document.getElementById('govtSize')?.addEventListener('change', ()=>{ govtPager.size = Number(document.getElementById('govtSize').value); govtPager.page = 1; renderGovtPriceTable(); });
+
+  /* --- Seller monitor: compare seller local store with govt prices --- */
+  function renderSellerMonitor(){
+    const govt = loadGovtPrices();
+    const monitorTbody = document.getElementById('monitorTbody');
+    monitorTbody.innerHTML = '';
+    // try reading seller store (same origin assumption)
+    let sellerStore = null;
+    try{ sellerStore = JSON.parse(localStorage.getItem('fm_seller_store_v1') || '{}'); }catch(e){ sellerStore = null; }
+    const products = sellerStore && Array.isArray(sellerStore.products) ? sellerStore.products : [];
+
+    if(!products.length){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td colspan="6">No seller products found in localStorage (key: fm_seller_store_v1). Upload or open Seller Dashboard to create products.</td>`;
+      monitorTbody.appendChild(tr);
+      return;
+    }
+
+    const flagged = [];
+    products.forEach(p=>{
+      // try to find a govt match: exact name match or product contains govt name
+      const nameLow = (p.name||'').toLowerCase();
+      const match = govt.find(g => {
+        const gp = (g.product||'').toLowerCase();
+        return gp && (gp===nameLow || nameLow.includes(gp) || gp.includes(nameLow));
+      });
+      if(!match) return;
+      const gPrice = Number(match.price || 0);
+      const sPrice = Number(p.price || 0);
+      if(gPrice <= 0) return;
+      const diffPct = ((sPrice - gPrice)/gPrice)*100;
+      if(diffPct > 20){
+        flagged.push({ seller: (sellerStore.seller?.name||'Unknown'), pid: p.id, name: p.name, sPrice, gPrice, diffPct: Math.round(diffPct*10)/10 });
+      }
+    });
+
+    if(!flagged.length){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td colspan="6">No overpriced products detected (based on current govt price table).</td>`;
+      monitorTbody.appendChild(tr);
+      return;
+    }
+
+    flagged.forEach((f, idx)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHTML(f.seller)}</td>
+        <td>${escapeHTML(f.name)}</td>
+        <td>৳${Number(f.sPrice).toLocaleString()}</td>
+        <td>৳${Number(f.gPrice).toLocaleString()}</td>
+        <td>${Number(f.diffPct).toFixed(1)}%</td>
+        <td>
+          <button class="btn" data-act="warn" data-i="${idx}">Warn</button>
+          <button class="btn danger" data-act="restrict" data-i="${idx}">Restrict</button>
+        </td>`;
+      monitorTbody.appendChild(tr);
+    });
+
+    // attach actions
+    monitorTbody.querySelectorAll('button')?.forEach(btn=>{
+      btn.addEventListener('click', (e)=>{
+        const act = btn.getAttribute('data-act');
+        const i = Number(btn.getAttribute('data-i'));
+        const item = flagged[i];
+        if(!item) return;
+        if(act==='warn'){
+          const alerts = loadAlerts(); alerts.push({ time:new Date().toLocaleString(), type:'Seller', title:'Warn sent', msg:`Warned seller ${item.seller} for ${item.name} (${item.diffPct}%)`}); saveAlerts(alerts);
+          toast('Warn message added to alerts');
+        } else if(act==='restrict'){
+          // attempt to mark product in seller store as restricted
+          try{
+            const store = JSON.parse(localStorage.getItem('fm_seller_store_v1')||'{}');
+            const prod = (store.products||[]).find(x=>x.id===item.pid);
+            if(prod){
+              prod.status = 'restricted';
+              localStorage.setItem('fm_seller_store_v1', JSON.stringify(store));
+              toast('Product marked restricted in seller store');
+              const alerts = loadAlerts(); alerts.push({ time:new Date().toLocaleString(), type:'Admin', title:'Product restricted', msg:`${item.name} by ${item.seller} restricted`}); saveAlerts(alerts);
+            } else {
+              toast('Seller store found but product not found');
+            }
+          }catch(_){ toast('Error updating seller store'); }
+        }
+        renderSellerMonitor();
+      });
+    });
+  }
+
+  /* --- Buyer reports storage --- */
+  function loadBuyerReports(){ try{ return JSON.parse(localStorage.getItem(REPORTS_KEY) || '[]'); }catch(e){ return []; } }
+  function saveBuyerReports(list){ localStorage.setItem(REPORTS_KEY, JSON.stringify(list || [])); renderBuyerReports(); }
+
+  function seedBuyerReports(){
+    const cur = loadBuyerReports();
+    if(cur.length) return;
+    const sample = [
+      { id:'BR-'+Date.now(), product:'Rice', seller:'Farmer A', issue:'Price mismatch', details:'Seller price much higher than govt rate', status:'Open', created:new Date().toLocaleString() }
+    ];
+    saveBuyerReports(sample);
+  }
+
+  function renderBuyerReports(){
+    const list = loadBuyerReports();
+    const tbody = document.getElementById('buyerReportsTbody');
+    tbody.innerHTML = '';
+    if(!list.length){
+      tbody.innerHTML = `<tr><td colspan="6">No reports</td></tr>`;
+      return;
+    }
+    list.forEach((r, idx)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHTML(r.id)}</td>
+        <td>${escapeHTML(r.product)}</td>
+        <td>${escapeHTML(r.seller)}</td>
+        <td>${escapeHTML(r.issue)}</td>
+        <td>${escapeHTML(r.status)}</td>
+        <td>
+          <button class="btn" data-act="resolve" data-i="${idx}">Mark Resolved</button>
+          <button class="btn danger" data-act="del" data-i="${idx}">Delete</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+    tbody.querySelectorAll('button')?.forEach(btn=>{
+      btn.addEventListener('click', (e)=>{
+        const act = btn.getAttribute('data-act');
+        const i = Number(btn.getAttribute('data-i'));
+        const list = loadBuyerReports();
+        if(act==='del'){
+          if(confirm('Delete this report?')){ list.splice(i,1); saveBuyerReports(list); toast('Report deleted'); }
+        } else if(act==='resolve'){
+          list[i].status = 'Resolved';
+          saveBuyerReports(list);
+          const alerts = loadAlerts(); alerts.push({ time:new Date().toLocaleString(), type:'Report', title:'Report resolved', msg:`${list[i].product} reported by ${list[i].seller} resolved`}); saveAlerts(alerts);
+          toast('Report marked resolved');
+        }
+        renderBuyerReports();
+      });
+    });
+  }
+
+  /* --- init seeds & first render --- */
+  seedGovtDefaults();
+  seedBuyerReports();
+  renderGovtPriceTable();
+  renderSellerMonitor();
+  renderBuyerReports();
+
+  // If admin navigates to these sections, re-render on view activation.
+  window.addEventListener('hashchange', ()=>{
+    const sec = (location.hash||'#dashboard/home').slice(1).split('/')[0];
+    if(sec==='prices'){ renderGovtPriceTable(); }
+    if(sec==='seller-monitor'){ renderSellerMonitor(); }
+    if(sec==='buyer-reports'){ renderBuyerReports(); }
+  });
+
+  // small util
+  function escapeHTML(s){ return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+})();
+
+
+// Make bell jump to notifications tab
+document.getElementById('bell')?.addEventListener('click', ()=>{ location.hash = '#dashboard/alerts'; });
+
+/* ---------------------- Post Announcement (modal) ---------------------- */
+document.getElementById('btnAnnSave')?.addEventListener('click', ()=>{
+  const title = document.getElementById('annTitle').value.trim();
+  const msg   = document.getElementById('annMsg').value.trim();
+  const type  = document.getElementById('annType').value;
+  if(!title || !msg){ alert('Title ও Message দুটোই দরকার'); return; }
+  const list = loadAlerts();
+  list.push({ time:new Date().toLocaleString(), type, title, msg });
+  saveAlerts(list);
+  // reset + close
+  document.getElementById('annTitle').value = '';
+  document.getElementById('annMsg').value = '';
+  document.getElementById('modal-announce')?.classList.remove('show');
+  // ট্যাবে দেখাতে চাইলে সাথে সাথে স্যুইচ:
+  location.hash = '#dashboard/alerts';
+});
+
+/* ---------------------- Export Dashboard (CSV) ---------------------- */
+function exportDashboardCSV(){
+  const kpis = document.querySelectorAll('#dashboard [data-panel="home"] .kpi');
+  const rows = [['Metric','Value','Note']];
+  kpis.forEach(card=>{
+    const labels = card.querySelectorAll('.muted');
+    const title  = labels[0]?.textContent.trim() || '';
+    const note   = labels[1]?.textContent.trim() || '';
+    const value  = card.querySelector('.value')?.textContent.trim() || '';
+    rows.push([title, value, note]);
+  });
+  rows.push(['Generated At', new Date().toLocaleString(), '']);
+  const csv = rows.map(r=> r.map(v=> `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download = 'dashboard_report_'+(new Date()).toISOString().slice(0,10)+'.csv';
+  a.click(); URL.revokeObjectURL(a.href);
+}
+document.getElementById('btnExportDashboard')?.addEventListener('click', exportDashboardCSV);
+
+/* ---------------------- Hook: dashboard active হলে alerts রেন্ডার ---------------------- */
+/* setActiveSection ফাংশনে drawChartsIfAny(sec); লাইনের পরের লাইনে এটা যোগ করুন:
+   if (sec.id === 'dashboard') renderAlerts();
+*/
+/* 👉 সহজে করতে চাইলে নিচের find/replace অনুসরণ করুন:
+   FIND:    drawChartsIfAny(sec);
+   REPLACE: drawChartsIfAny(sec); if (sec.id === 'dashboard') renderAlerts();
+*/
+
+</script>
+</body>
+</html>

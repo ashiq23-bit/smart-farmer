@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Seller Dashboard • Fresh Market</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        --bg: #e8f1e873;
+        --card: #345b34f6;
+        --primary: #0d550d;
+        --primary-2: #064515;
+        --accent: #00b300;
+        --text: #fff;
+        --muted: #dde7dd;
+        --border: #23652350;
+        --chip: #1a321a;
+        --danger: #b00020;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, system-ui, Arial, sans-serif;
+        height: 100%;
+      }
+
+      /* Header */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 18px;
+        border-bottom: 1px solid #0a3b0a;
+      }
+      header .brand {
+        font-weight: 700;
+      }
+      header .actions {
+        display: flex;
+        gap: 8px;
+      }
+      .btn {
+        background: var(--accent);
+        border: 0;
+        color: #fff;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .btn.secondary {
+        background: #0a0a0a;
+      }
+      .btn.ghost {
+        background: transparent;
+        border: 1px solid #ffffff33;
+      }
+      .btn.danger {
+        background: var(--danger);
+      }
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      /* Layout */
+      .wrap {
+        display: flex;
+        min-height: calc(100vh - 56px);
+      }
+      aside {
+        width: 260px;
+        background: var(--primary-2);
+        border-right: 2px solid #f2f6f233;
+        padding: 16px;
+        position: sticky;
+        top: 56px;
+        height: calc(100vh - 56px);
+        overflow: auto;
+      }
+      aside h3 {
+        margin: 8px 8px 12px;
+        color: #9cff9c;
+        font-size: 18px;
+      }
+      .nav {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .nav a {
+        color: #fff;
+        text-decoration: none;
+        padding: 10px 12px;
+        border-radius: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .nav a.active,
+      .nav a:hover {
+        background: #00b30066;
+      }
+      main {
+        flex: 1;
+        padding: 20px;
+        min-width: 0;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+        margin-bottom: 18px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      }
+      .card h2 {
+        margin: 0 0 12px;
+        color: #9cff9c;
+        font-size: 18px;
+      }
+      .sub {
+        opacity: 0.9;
+        font-size: 13px;
+        margin: 6px 0 14px;
+      }
+
+      /* Grid helpers */
+      .grid {
+        display: grid;
+        gap: 12px;
+      }
+      .g2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .g3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .g4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      @media (max-width: 1024px) {
+        .g3,
+        .g4 {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (max-width: 720px) {
+        aside {
+          position: fixed;
+          inset: 56px auto 0 0;
+          transform: translateX(-100%);
+          transition: 0.25s;
+        }
+        aside.open {
+          transform: none;
+        }
+        main {
+          padding: 14px;
+        }
+        .g2,
+        .g3,
+        .g4 {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* Forms */
+      label {
+        font-size: 12px;
+        opacity: 0.9;
+        display: block;
+        margin-bottom: 6px;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid #ffffff22;
+        background: #183018;
+        color: #fff;
+      }
+      textarea {
+        min-height: 96px;
+        resize: vertical;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .row .col {
+        flex: 1;
+        min-width: 220px;
+      }
+
+      .toolbar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .chip {
+        background: var(--chip);
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid #ffffff1f;
+        font-size: 12px;
+      }
+
+      /* Multi-select height for Occasions */
+      select[multiple] {
+        min-height: 96px;
+      }
+
+      /* Tables */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 1px solid #ffffff1a;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      th,
+      td {
+        border-top: 1px solid #ffffff1a;
+        padding: 10px;
+        text-align: left;
+      }
+      thead th {
+        background: #1b341b;
+        font-weight: 700;
+      }
+      tbody tr:hover {
+        background: #0e1e0e;
+      }
+      .status {
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        border: 1px solid #ffffff2c;
+      }
+      .status.active {
+        background: #0f3a0f;
+      }
+      .status.inactive {
+        background: #402b2b;
+      }
+      .status.badge {
+        background: #0f3a0f;
+      }
+      .badge {
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #0f3a0f;
+        border: 1px solid #ffffff20;
+        font-size: 12px;
+      }
+
+      /* Pagination */
+      .pagination {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        justify-content: flex-end;
+        margin-top: 10px;
+      }
+      .pagination button {
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid #ffffff2d;
+        background: #0f200f;
+        color: #fff;
+        cursor: pointer;
+      }
+      .pagination span {
+        font-size: 12px;
+        opacity: 0.85;
+      }
+
+      /* Image uploads */
+      .img-preview {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .thumb {
+        width: 80px;
+        height: 80px;
+        border: 1px dashed #ffffff33;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background: #102410;
+        position: relative;
+      }
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .thumb .remove {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        background: #000000aa;
+        border: 0;
+        color: #fff;
+        border-radius: 6px;
+        padding: 2px 6px;
+        cursor: pointer;
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        background: #0b2b0b;
+        color: #fff;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid #ffffff2e;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        opacity: 0;
+        transform: translateY(10px);
+        transition: 0.25s;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: none;
+      }
+
+      /* Breadcrumb */
+      .crumbs {
+        font-size: 12px;
+        opacity: 0.9;
+        margin-bottom: 10px;
+      }
+      .muted {
+        opacity: 0.8;
+      }
+
+      /* Mobile sidebar toggle */
+      .menu-btn {
+        display: none;
+      }
+      @media (max-width: 720px) {
+        .menu-btn {
+          display: inline-flex;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Header -->
+    <header>
+      <button class="btn ghost menu-btn" id="toggleSidebar">☰</button>
+      <div class="brand">🌱 Fresh Market • Seller Dashboard</div>
+      <div class="actions">
+        <button class="btn secondary" id="viewPublic">
+          🏬 Visit Public Page
+        </button>
+        <button class="btn secondary">🔔 Notifications</button>
+        <button class="btn secondary">👤 Profile</button>
+        <button class="btn">Logout</button>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <!-- Sidebar -->
+      <aside id="sidebar">
+        <h3>Navigation</h3>
+        <nav class="nav" id="nav">
+          <a href="#info" data-view="info" class="active"
+            >Seller Info <span>›</span></a
+          >
+          <a href="#widgets" data-view="widgets"
+            >Dashboard Widgets <span>›</span></a
+          >
+          <a href="#add" data-view="add">Add New Product <span>›</span></a>
+          <a href="#products" data-view="products"
+            >Your Products <span>›</span></a
+          >
+          <a href="#orders" data-view="orders">Orders <span>›</span></a>
+          <a href="#reviews" data-view="reviews">Reviews <span>›</span></a>
+          <a href="#offers" data-view="offers">Offers <span>›</span></a>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main>
+        <div class="crumbs" id="crumbs">
+          Dashboard ▸ <span class="muted">Seller Info</span>
+        </div>
+
+        <!-- Seller Info -->
+        <section class="card" id="view-info">
+          <h2>Seller Info</h2>
+          <div class="row">
+            <div class="col" style="max-width: 220px">
+              <label>Profile / Logo</label>
+              <div class="img-preview" id="sellerImageBox">
+                <div
+                  class="thumb"
+                  style="width: 150px; height: 100px"
+                  id="sellerThumb"
+                >
+                  <img
+                    id="sellerImage"
+                    src="https://via.placeholder.com/150x100"
+                    alt="Seller"
+                  />
+                </div>
+              </div>
+              <input type="file" id="uploadSellerImage" accept="image/*" />
+            </div>
+            <div class="col">
+              <div class="grid g2">
+                <div>
+                  <label>Store Name</label>
+                  <input id="sellerName" value="GadGizmo" />
+                </div>
+                <div>
+                  <label>Email</label>
+                  <input id="sellerEmail" value="seller@example.com" />
+                </div>
+                <div>
+                  <label>Phone</label>
+                  <input id="sellerPhone" value="01700000000" />
+                </div>
+                <div>
+                  <label>Location</label>
+                  <input id="sellerLocation" value="Dhaka, Bangladesh" />
+                </div>
+              </div>
+              <div style="margin-top: 12px; display: flex; gap: 8px">
+                <button class="btn" id="saveSeller">Save</button>
+                <span class="chip"
+                  >Seller ID: <span id="sellerIdChip">S-1001</span></span
+                >
+              </div>
+              <div class="chips" style="margin-top: 12px">
+                <span class="chip">Products: <b id="statProducts">0</b></span>
+                <span class="chip">Orders: <b id="statOrders">0</b></span>
+                <span class="chip">Avg Rating: <b id="statRating">0.0</b></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Widgets -->
+        <section class="card" id="view-widgets" style="display: none">
+          <h2>Dashboard Widgets</h2>
+          <div class="grid g3">
+            <div class="card">
+              <div class="sub">Total Products</div>
+              <div
+                style="font-size: 28px; font-weight: 800"
+                id="wTotalProducts"
+              >
+                0
+              </div>
+            </div>
+
+            
+            <div class="card">
+              <div class="sub">Pending Orders</div>
+              <div
+                style="font-size: 28px; font-weight: 800"
+                id="wPendingOrders"
+              >
+                0
+              </div>
+            </div>
+            <div class="card">
+              <div class="sub">Average Rating</div>
+              <div style="font-size: 28px; font-weight: 800" id="wAvgRating">
+                0.0
+              </div>
+            </div>
+
+            <div class="card">
+  <div class="sub">Pending (Govt Price)</div>
+  <div style="font-size: 28px; font-weight: 800" id="wPendingGovtPrice">0</div>
+</div>
+
+          </div>
+          <div class="card" style="margin-top: 12px">
+            <h2>Notifications</h2>
+            <ul id="notifList" style="margin: 8px 0 0 16px; line-height: 1.8">
+              <li>আপনার ২টি নতুন অর্ডার এসেছে।</li>
+              <li>একটি নতুন রিভিউ পাওয়া গেছে।</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Add Product -->
+        <section class="card" id="view-add" style="display: none">
+          <h2>Add New Product</h2>
+          <div class="sub">
+            * চিহ্নিত ফিল্ড বাধ্যতামূলক। Main Image অবশ্যই দিতে হবে।
+          </div>
+
+          <form id="productForm" class="grid g2">
+            <!-- Basic -->
+            <div>
+              <label>Product Name *</label>
+              <input id="pName" required />
+            </div>
+            <div>
+              <label>Category *</label>
+              <select id="pCategory" required>
+                <option value="">-- Select --</option>
+                <option>Electronics</option>
+                <option>Accessories</option>
+                <option>Grocery</option>
+                <option>Fashion</option>
+              </select>
+            </div>
+            <div>
+              <label>Sub-category</label>
+              <input id="pSubcat" placeholder="e.g. Earbuds" />
+            </div>
+
+            <!-- Pricing & Stock -->
+            <div class="row" style="gap: 12px">
+              <div class="col">
+                <label>Price (৳) *</label>
+                <input id="pPrice" type="number" min="0" required />
+              </div>
+              <div class="col">
+                <label>Discount Price (৳)</label>
+                <input id="pDiscount" type="number" min="0" />
+              </div>
+              <div class="col">
+                <label>Stock Qty *</label>
+                <input id="pStock" type="number" min="0" required />
+              </div>
+            </div>
+
+            <!-- Govt. Price suggestion + Profit calc (NEW) -->
+<div class="chips" style="grid-column: 1/-1; margin-top: -4px;">
+  <span class="chip">Govt. Price (suggested): <b id="pGovtPrice">৳0</b></span>
+  <span class="chip"><b id="profitCalc">Profit: ৳0 (0%)</b></span>
+</div>
+
+
+            <!-- Descriptions -->
+            <div class="g2" style="grid-column: 1/-1">
+              <div>
+                <label>Short Description (≥ 20 chars) *</label>
+                <textarea id="pShort" required></textarea>
+              </div>
+              <div>
+                <label>Full Description</label>
+                <textarea id="pFull"></textarea>
+              </div>
+            </div>
+
+            <!-- Images -->
+            <div>
+              <label>Main Image *</label>
+              <input type="file" id="pMainImage" accept="image/*" required />
+              <div
+                class="img-preview"
+                style="margin-top: 8px"
+                id="pMainPreview"
+              ></div>
+            </div>
+            <div>
+              <label>Gallery Images (3–5 recommended)</label>
+              <input type="file" id="pGallery" accept="image/*" multiple />
+              <div
+                class="img-preview"
+                style="margin-top: 8px"
+                id="pGalleryPreview"
+              ></div>
+            </div>
+
+            <!-- Tags & Delivery -->
+            <div>
+              <label>Tags / Keywords (comma separated)</label>
+              <input id="pTags" placeholder="bluetooth, earbuds, case" />
+            </div>
+            <div>
+              <label>Delivery Info</label>
+              <input
+                id="pDelivery"
+                placeholder="Standard delivery 2–5 days, COD available"
+              />
+            </div>
+
+            <!-- Occasions -->
+            <div style="grid-column: 1/-1">
+              <label>Occasions</label>
+              <!-- options JS দিয়ে ভরানো হবে -->
+              <select id="pOccasions" multiple></select>
+              <small
+                >এক বা একাধিক occasion সিলেক্ট করতে Ctrl/Cmd চেপে ক্লিক
+                করুন</small
+              >
+            </div>
+
+            <!-- Actions -->
+            <div
+              style="
+                grid-column: 1/-1;
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                margin-top: 8px;
+              "
+            >
+              <button type="button" class="btn ghost" id="saveDraft">
+                Save Draft
+              </button>
+              <button type="submit" class="btn" id="publish">Publish</button>
+              <span class="chip"
+                >After publish: visible on <b>marketplace.html</b> &
+                <b>product.html?id=...</b></span
+              >
+            </div>
+          </form>
+
+          <div class="card" style="margin-top: 12px">
+            <h2>Image Guidelines</h2>
+            <div class="chips">
+              <span class="chip">Min 800×800px</span>
+              <span class="chip">JPG / PNG / WebP</span>
+              <span class="chip">Clean background</span>
+              <span class="chip">Main image is mandatory</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Your Products -->
+        <section class="card" id="view-products" style="display: none">
+          <h2>Your Products</h2>
+          <div class="toolbar">
+            <div class="row" style="align-items: center">
+              <input
+                id="prodSearch"
+                placeholder="Search by name…"
+                style="min-width: 240px"
+              />
+              <select id="prodFilterStatus">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="draft">Draft</option>
+              </select>
+              <select id="prodFilterCategory">
+                <option value="">All Categories</option>
+                <option>Electronics</option>
+                <option>Accessories</option>
+                <option>Grocery</option>
+                <option>Fashion</option>
+              </select>
+              <select id="prodFilterOccasion">
+                <!-- options JS দিয়ে ভরানো হবে -->
+              </select>
+            </div>
+            <div class="chips">
+              <span class="chip"
+                >Tip: Click product name to view <b>product.html</b></span
+              >
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+  <tr>
+    <th>Image</th>
+    <th>Name</th>
+    <th>Govt. Price</th>
+    <th>Seller Price / Discount</th>
+    <th>Profit</th>
+    <th>Diff %</th>
+    <th>Stock</th>
+    <th>Status</th>
+    <th>Offer</th>
+    <th>Occasions</th>
+    <th>Actions</th>
+  </tr>
+</thead>
+
+              <tbody id="productsTbody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="productsPager"></div>
+        </section>
+
+        <!-- Orders -->
+        <section class="card" id="view-orders" style="display: none">
+          <h2>Orders</h2>
+          <div class="toolbar">
+            <div class="row">
+              <input
+                id="orderSearch"
+                placeholder="Search order id / buyer…"
+                style="min-width: 240px"
+              />
+              <select id="orderStatusFilter">
+                <option value="">All Status</option>
+                <option>Pending</option>
+                <option>Processing</option>
+                <option>Shipped</option>
+                <option>Completed</option>
+              </select>
+
+              <select id="orderOccasionFilter">
+                <!-- options JS দিয়ে ভরানো হবে -->
+              </select>
+            </div>
+            <div class="chips">
+              <span class="chip">Update status from the dropdown</span>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Buyer</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTbody"></tbody>
+          </table>
+          <div class="pagination" id="ordersPager"></div>
+        </section>
+
+        <!-- Reviews -->
+        <section class="card" id="view-reviews" style="display: none">
+          <h2>Reviews</h2>
+          <div class="toolbar">
+            <div class="row">
+              <select id="reviewRatingFilter">
+                <option value="">All Ratings</option>
+                <option value="5">⭐⭐⭐⭐⭐</option>
+                <option value="4">⭐⭐⭐⭐</option>
+                <option value="3">⭐⭐⭐</option>
+                <option value="2">⭐⭐</option>
+                <option value="1">⭐</option>
+              </select>
+              <input
+                id="reviewSearch"
+                placeholder="Search buyer / comment…"
+                style="min-width: 260px"
+              />
+            </div>
+            <div class="chips">
+              <span class="chip">Average: <b id="reviewsAvg">0.0</b> / 5</span>
+              <span class="chip">Total: <b id="reviewsCount">0</b></span>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Buyer</th>
+                <th>Product</th>
+                <th>Rating</th>
+                <th>Comment</th>
+                <th>Date</th>
+                <th>Reply</th>
+              </tr>
+            </thead>
+            <tbody id="reviewsTbody"></tbody>
+          </table>
+          <div class="pagination" id="reviewsPager"></div>
+        </section>
+
+        <!-- Offers -->
+        <section class="card" id="view-offers" style="display: none">
+          <h2>Offers</h2>
+          <form id="offerForm" class="grid g3">
+            <div>
+              <label>Offer Type</label>
+              <select id="offerType">
+                <option value="product">Product-based</option>
+                <option value="category">Category-based</option>
+              </select>
+            </div>
+            <div>
+              <label id="offerTargetLabel">Select Product / Category</label>
+              <input
+                id="offerTarget"
+                placeholder="e.g. Product Name or Category"
+              />
+            </div>
+            <div>
+              <label>Discount</label>
+              <div class="row">
+                <select id="offerDiscType" class="col" style="max-width: 140px">
+                  <option value="percent">Percent %</option>
+                  <option value="fixed">Fixed ৳</option>
+                </select>
+                <input id="offerDiscValue" type="number" min="0" class="col" />
+              </div>
+            </div>
+            <div>
+              <label>Start Date</label>
+              <input id="offerStart" type="date" />
+            </div>
+            <div>
+              <label>End Date</label>
+              <input id="offerEnd" type="date" />
+            </div>
+            <div style="display: flex; align-items: flex-end; gap: 8px">
+              <button type="submit" class="btn">Save Offer</button>
+              <span class="chip">Active offers reflect in product list</span>
+            </div>
+          </form>
+
+          <div class="card" style="margin-top: 12px">
+            <h2>Offer List</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Target</th>
+                  <th>Discount</th>
+                  <th>Validity</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="offersTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Toast -->
+        <div class="toast" id="toast"></div>
+      </main>
+    </div>
+
+    <script>
+  /***********************
+   * Simple Store (localStorage backed)
+   ***********************/
+  const store = {
+    key: "fm_seller_store_v1",
+    data: {
+      seller: {
+        id: "S-1001",
+        name: "GadGizmo",
+        email: "seller@example.com",
+        phone: "01700000000",
+        location: "Dhaka, Bangladesh",
+        image: "https://via.placeholder.com/150x100",
+      },
+      products: [
+        {
+          id: "P-101",
+          name: "Anker Soundcore R50i NC Case",
+          category: "Accessories",
+          subcat: "Earbuds",
+          price: 238,
+          discount: 200,
+          stock: 24,
+          short: "Premium silicone case for R50i NC. Shock resistant.",
+          full: "",
+          tags: "earbuds, case, silicone",
+          delivery: "2–5 days, COD",
+          mainImage: "https://via.placeholder.com/400",
+          gallery: [],
+          status: "active",
+          offer: "",
+          occasions: ["Birthday", "Valentine's Day"],
+          createdAt: Date.now() - 86400000,
+          // govtPrice: (মাইগ্রেশনে যোগ হবে)
+        },
+        {
+          id: "P-102",
+          name: "Organic Tomato Seeds",
+          category: "Grocery",
+          subcat: "Seeds",
+          price: 120,
+          discount: null,
+          stock: 50,
+          short: "High-germination organic tomato seeds.",
+          full: "",
+          tags: "tomato, seeds, organic",
+          delivery: "2–5 days",
+          mainImage: "https://via.placeholder.com/400?text=Tomato",
+          gallery: [],
+          status: "inactive",
+          offer: "15% off",
+          occasions: ["Pohela Boishakh", "Eid"],
+          createdAt: Date.now() - 432000000,
+          // govtPrice: (মাইগ্রেশনে যোগ হবে)
+        },
+      ],
+      orders: [
+        {
+          id: "ORD-1001",
+          buyer: "Rahim",
+          contact: "01711-000000",
+          items: [{ pid: "P-101", name: "Anker Case", qty: 2, price: 200 }],
+          total: 400,
+          status: "Pending",
+          createdAt: Date.now() - 172800000,
+        },
+        {
+          id: "ORD-1002",
+          buyer: "Karim",
+          contact: "01822-000000",
+          items: [{ pid: "P-102", name: "Tomato Seeds", qty: 1, price: 120 }],
+          total: 120,
+          status: "Shipped",
+          createdAt: Date.now() - 86400000,
+        },
+      ],
+      reviews: [
+        {
+          id: "R-1",
+          pid: "P-101",
+          product: "Anker Case",
+          buyer: "John D.",
+          rating: 5,
+          comment: "Great product!",
+          date: "2025-08-01",
+          reply: "",
+        },
+        {
+          id: "R-2",
+          pid: "P-102",
+          product: "Tomato Seeds",
+          buyer: "Ali H.",
+          rating: 4,
+          comment: "Good, but delivery was slow.",
+          date: "2025-08-10",
+          reply: "",
+        },
+      ],
+      offers: [
+        {
+          id: "OF-1",
+          type: "category",
+          target: "Grocery",
+          discType: "percent",
+          discValue: 10,
+          start: "2025-08-01",
+          end: "2025-09-01",
+          title: "Grocery 10% Off",
+        },
+      ],
+    },
+    load() {
+      const raw = localStorage.getItem(this.key);
+      if (!raw) {
+        this.persist();
+        return this.data;
+      }
+      try {
+        this.data = JSON.parse(raw);
+      } catch (e) {
+        console.warn("reset store");
+        this.persist();
+      }
+      return this.data;
+    },
+    persist() {
+      localStorage.setItem(this.key, JSON.stringify(this.data));
+    },
+  };
+
+  localStorage.setItem('govt_prices', JSON.stringify([
+  { category:'Accessories', region:'Dhaka', price:200 },
+  { category:'Grocery',    region:'Dhaka', price:100 },
+  // ...
+]));
+
+  store.load();
+
+  // Govt prices (localStorage থেকে)
+  const govtPrices = JSON.parse(localStorage.getItem("govt_prices") || "[]");
+  // Format: [{category:'Grocery', region:'Dhaka', price:100}, ...]
+
+  // Utilities
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const toast = (msg) => {
+    const t = $("#toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2200);
+  };
+  const fmt = {
+    money: (v) => `৳${Number(v || 0).toLocaleString("en-BD")}`,
+    date: (ts) => new Date(ts).toLocaleDateString(),
+  };
+  const genId = (prefix) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
+
+  // Region normalizer (e.g., "Dhaka, Bangladesh" -> "Dhaka")
+  const normalizeRegion = (str) => (str || "").split(",")[0].trim() || "Dhaka";
+
+  // Govt price finder
+  function getGovtPrice(category, regionStr) {
+    const region = normalizeRegion(regionStr);
+    const rec = govtPrices.find(
+      (g) => g.category === category && normalizeRegion(g.region) === region
+    );
+    return rec ? Number(rec.price) : 0;
+  }
+
+  // Occasions
+  const OCCASIONS = [
+    "Valentine's Day",
+    "Mother's Day",
+    "Eid",
+    "Pohela Boishakh",
+    "Wedding",
+    "Birthday",
+    "New Year",
+  ];
+  function fillOccasionOptions(selectEl, { includeAll = false } = {}) {
+    if (!selectEl) return;
+    let html = "";
+    if (includeAll) html += `<option value="">All Occasions</option>`;
+    html += OCCASIONS.map((o) => `<option value="${o}">${o}</option>`).join("");
+    selectEl.innerHTML = html;
+  }
+  fillOccasionOptions(document.getElementById("pOccasions"));
+  fillOccasionOptions(document.getElementById("prodFilterOccasion"), { includeAll: true });
+  fillOccasionOptions(document.getElementById("orderOccasionFilter"), { includeAll: true });
+
+  // One-time migration: add occasions array + backfill govtPrice
+  store.data.products.forEach((p) => {
+    if (!Array.isArray(p.occasions)) p.occasions = [];
+    if (typeof p.govtPrice === "undefined") {
+      p.govtPrice = getGovtPrice(p.category, store.data.seller.location);
+    }
+  });
+  store.persist();
+
+  /***********************
+   * Navigation
+   ***********************/
+  const views = ["info", "widgets", "add", "products", "orders", "reviews", "offers"];
+  function setView(name) {
+    views.forEach((v) => {
+      const sec = document.getElementById(`view-${v}`);
+      if (!sec) return;
+      sec.style.display = v === name ? "block" : "none";
+    });
+    $$("#nav a").forEach((a) => a.classList.toggle("active", a.dataset.view === name));
+    const label =
+      {
+        info: "Seller Info",
+        widgets: "Dashboard Widgets",
+        add: "Add Product",
+        products: "Your Products",
+        orders: "Orders",
+        reviews: "Reviews",
+        offers: "Offers",
+      }[name] || name;
+    $("#crumbs").innerHTML = `Dashboard ▸ <span class="muted">${label}</span>`;
+    $("#sidebar").classList.remove("open");
+
+    if (name === "info") refreshSellerStats();
+    if (name === "widgets") refreshWidgets();
+    if (name === "products") renderProducts();
+    if (name === "orders") renderOrders();
+    if (name === "reviews") renderReviews();
+    if (name === "offers") renderOffers();
+  }
+  window.addEventListener("hashchange", () => setView(location.hash.replace("#", "") || "info"));
+  $$("#nav a").forEach((a) =>
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      location.hash = a.dataset.view;
+    })
+  );
+  setView(location.hash.replace("#", "") || "info");
+
+  // mobile sidebar toggle
+  $("#toggleSidebar")?.addEventListener("click", () => $("#sidebar").classList.toggle("open"));
+
+  /***********************
+   * Seller Info
+   ***********************/
+  function refreshSellerStats() {
+    const d = store.data;
+    $("#sellerIdChip").textContent = d.seller.id;
+    $("#sellerName").value = d.seller.name;
+    $("#sellerEmail").value = d.seller.email;
+    $("#sellerPhone").value = d.seller.phone;
+    $("#sellerLocation").value = d.seller.location;
+    $("#sellerImage").src = d.seller.image || "https://via.placeholder.com/150x100";
+
+    $("#statProducts").textContent = d.products.length;
+    $("#statOrders").textContent = d.orders.length;
+    const avg = d.reviews.length
+      ? (d.reviews.reduce((s, r) => s + r.rating, 0) / d.reviews.length).toFixed(1)
+      : "0.0";
+    $("#statRating").textContent = avg;
+  }
+  refreshSellerStats();
+
+  $("#saveSeller").addEventListener("click", () => {
+    const s = store.data.seller;
+    s.name = $("#sellerName").value.trim();
+    s.email = $("#sellerEmail").value.trim();
+    s.phone = $("#sellerPhone").value.trim();
+    s.location = $("#sellerLocation").value.trim();
+    store.persist();
+    toast("Seller info saved");
+    refreshSellerStats();
+    // location/region change হলে Govt Price পুনরায় ক্যাল্কুলেট
+    updateGovtAndProfitUI();
+  });
+
+  $("#uploadSellerImage").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      store.data.seller.image = rd.result;
+      store.persist();
+      refreshSellerStats();
+      toast("Logo updated");
+    };
+    rd.readAsDataURL(f);
+  });
+
+  // Visit Public Page (single handler)
+  $("#viewPublic").addEventListener("click", () => {
+    const id = store.data.seller.id;
+    window.location.href = `seller.html?id=${encodeURIComponent(id)}`;
+  });
+
+  /***********************
+   * Widgets
+   ***********************/
+  function refreshWidgets() {
+    const d = store.data;
+    $("#wTotalProducts").textContent = d.products.length;
+    $("#wPendingOrders").textContent = d.orders.filter((o) => o.status === "Pending").length;
+    const avg = d.reviews.length
+      ? (d.reviews.reduce((s, r) => s + r.rating, 0) / d.reviews.length).toFixed(1)
+      : "0.0";
+    $("#wAvgRating").textContent = avg;
+
+    const pendingCount = d.products.filter((p) => p.status === "pending").length;
+    const wpg = $("#wPendingGovtPrice");
+    if (wpg) wpg.textContent = pendingCount;
+  }
+
+  /***********************
+   * Add Product
+   ***********************/
+  // image previews
+  $("#pMainImage").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    const box = $("#pMainPreview");
+    box.innerHTML = "";
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const el = document.createElement("div");
+      el.className = "thumb";
+      el.style.width = "120px";
+      el.style.height = "120px";
+      el.innerHTML = `<img src="${rd.result}"/>`;
+      box.appendChild(el);
+      box.dataset.dataurl = rd.result; // keep
+    };
+    rd.readAsDataURL(f);
+  });
+
+  const galleryData = [];
+  $("#pGallery").addEventListener("change", (e) => {
+    const files = Array.from(e.target.files || []);
+    const box = $("#pGalleryPreview");
+    box.innerHTML = "";
+    galleryData.length = 0;
+    files.slice(0, 8).forEach((f) => {
+      const rd = new FileReader();
+      rd.onload = () => {
+        galleryData.push(rd.result);
+        const idx = galleryData.length - 1;
+        const el = document.createElement("div");
+        el.className = "thumb";
+        el.innerHTML = `<img src="${rd.result}"/><button class="remove" data-idx="${idx}">×</button>`;
+        box.appendChild(el);
+      };
+      rd.readAsDataURL(f);
+    });
+  });
+  $("#pGalleryPreview").addEventListener("click", (e) => {
+    if (e.target.classList.contains("remove")) {
+      const i = Number(e.target.dataset.idx);
+      galleryData.splice(i, 1);
+      const box = $("#pGalleryPreview");
+      box.innerHTML = "";
+      galleryData.forEach((src, idx) => {
+        const el = document.createElement("div");
+        el.className = "thumb";
+        el.innerHTML = `<img src="${src}"/><button class="remove" data-idx="${idx}">×</button>`;
+        box.appendChild(el);
+      });
+    }
+  });
+
+  function validateProduct({ name, category, price, stock, short, mainImage }) {
+    if (!name || !category || !price || !stock || !short) return "Required fields are missing";
+    if (short.trim().length < 20) return "Short description must be at least 20 characters";
+    if (!mainImage) return "Main image is required";
+    return "";
+  }
+
+  // UI updater (Govt + Profit + visual validation)
+  function updateGovtAndProfitUI() {
+    const category = $("#pCategory")?.value?.trim() || "";
+    const region = store.data.seller.location || "Dhaka";
+    const gov = getGovtPrice(category, region);
+    const price = Number($("#pPrice")?.value || 0);
+
+    const profit = +(price - gov).toFixed(2);
+    const profitPercent = gov ? +((profit / gov) * 100).toFixed(1) : 0;
+
+    const gpEl = $("#pGovtPrice");
+    if (gpEl) gpEl.textContent = fmt.money(gov);
+    const prEl = $("#profitCalc");
+    if (prEl) prEl.textContent = `Profit: ৳${profit} (${profitPercent}%)`;
+
+    const allowed = +(gov * 1.2).toFixed(2);
+    const priceInput = $("#pPrice");
+    if (gov && price > allowed) {
+      priceInput.style.borderColor = "#b00020";
+      priceInput.title = `Max allowed: ${fmt.money(allowed)}`;
+    } else {
+      priceInput.style.borderColor = "";
+    }
+    return gov;
+  }
+
+  $("#pCategory").addEventListener("change", updateGovtAndProfitUI);
+  $("#pPrice").addEventListener("input", updateGovtAndProfitUI);
+
+  function submitProduct(publish) {
+    const name = $("#pName").value.trim();
+    const category = $("#pCategory").value.trim();
+    const subcat = $("#pSubcat").value.trim();
+    const price = Number($("#pPrice").value);
+    const discount = $("#pDiscount").value ? Number($("#pDiscount").value) : null;
+    const stock = Number($("#pStock").value);
+    const short = $("#pShort").value.trim();
+    const full = $("#pFull").value.trim();
+    const tags = $("#pTags").value.trim();
+    const delivery = $("#pDelivery").value.trim();
+    const occasions = Array.from($("#pOccasions").selectedOptions).map((o) => o.value);
+    const mainImage = $("#pMainPreview").dataset.dataurl || "";
+
+    // Govt price + profit UI update
+    const govPrice = updateGovtAndProfitUI();
+
+    const err = validateProduct({ name, category, price, stock, short, mainImage });
+    if (err) {
+      toast(err);
+      return;
+    }
+    if (discount !== null && discount >= price) {
+      toast("Discount price must be less than price");
+      return;
+    }
+
+    // Price rule → pending if > 120% of govt
+    let statusOnPublish = "active";
+    if (govPrice && price > govPrice * 1.2) {
+      statusOnPublish = "pending";
+    }
+
+    const id = genId("P");
+    store.data.products.unshift({
+      id,
+      name,
+      category,
+      subcat,
+      price,
+      discount,
+      stock,
+      short,
+      full,
+      tags,
+      delivery,
+      mainImage,
+      occasions,
+      gallery: [...galleryData],
+      govtPrice: govPrice, // ✅ save govt price with product
+      status: publish ? statusOnPublish : "draft",
+      offer: "",
+      createdAt: Date.now(),
+    });
+    store.persist();
+
+    if (!publish) {
+      toast("Saved as draft");
+    } else if (statusOnPublish === "pending") {
+      toast("Submitted. Status: Pending (exceeds Govt. Price by >20%)");
+    } else {
+      toast("Product published");
+    }
+
+    // reset form
+    $("#productForm").reset();
+    $("#pMainPreview").innerHTML = "";
+    $("#pMainPreview").dataset.dataurl = "";
+    $("#pGalleryPreview").innerHTML = "";
+    $("#pOccasions").querySelectorAll("option").forEach((o) => (o.selected = false));
+    galleryData.length = 0;
+
+    // go to products
+    location.hash = "products";
+  }
+
+  $("#saveDraft").addEventListener("click", () => submitProduct(false));
+  $("#productForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitProduct(true);
+  });
+
+  /***********************
+   * Products list + pagination + filters
+   ***********************/
+  const pager = { page: 1, size: 10 };
+
+  function getFilteredProducts() {
+    const q = $("#prodSearch").value.trim().toLowerCase();
+    const st = $("#prodFilterStatus").value;
+    const cat = $("#prodFilterCategory").value;
+    const occ = $("#prodFilterOccasion") ? $("#prodFilterOccasion").value : "";
+
+    let list = [...store.data.products];
+    if (q) list = list.filter((p) => p.name.toLowerCase().includes(q));
+    if (st) list = list.filter((p) => p.status === st);
+    if (cat) list = list.filter((p) => p.category === cat);
+    if (occ) list = list.filter((p) => Array.isArray(p.occasions) && p.occasions.includes(occ));
+    return list;
+  }
+
+  function renderProducts() {
+    const list = getFilteredProducts();
+    const total = list.length;
+    const pages = Math.max(1, Math.ceil(total / pager.size));
+    pager.page = Math.min(pager.page, pages);
+
+    const start = (pager.page - 1) * pager.size;
+    const rows = list.slice(start, start + pager.size);
+
+    const tbody = $("#productsTbody");
+    tbody.innerHTML = "";
+    rows.forEach((p) => {
+      const tr = document.createElement("tr");
+      const viewLink = `product.html?id=${encodeURIComponent(p.id)}`;
+      const gp = Number(p.govtPrice || 0);
+      const profitAmt = +(p.price - gp).toFixed(2);
+      const diffPct = gp ? +((profitAmt / gp) * 100).toFixed(1) : null;
+
+      tr.innerHTML = `
+        <td><img src="${p.mainImage}" alt="" style="width:54px;height:54px;border-radius:8px;object-fit:cover"/></td>
+        <td>
+          <a href="${viewLink}" target="_blank" style="color:#9cff9c;text-decoration:none">${p.name}</a>
+          <div class="sub">${p.category}${p.subcat ? " • " + p.subcat : ""}</div>
+        </td>
+        <td>${gp ? fmt.money(gp) : "—"}</td>
+        <td>${fmt.money(p.price)}${
+          p.discount ? ` / <span class="badge">${fmt.money(p.discount)}</span>` : ""
+        }</td>
+        <td>${gp ? fmt.money(profitAmt) : "—"}</td>
+        <td>${diffPct !== null ? diffPct + "%" : "—"}</td>
+        <td>${p.stock}</td>
+        <td><span class="status ${p.status === "active" ? "active" : "inactive"}">${p.status}</span></td>
+        <td>${p.offer ? `<span class="badge">${p.offer}</span>` : "—"}</td>
+        <td>${
+          p.occasions && p.occasions.length
+            ? p.occasions.map((o) => `<span class="chip">${o}</span>`).join(" ")
+            : "—"
+        }</td>
+        <td>
+          <button class="btn ghost" data-act="toggle" data-id="${p.id}">${
+            p.status === "active" ? "Deactivate" : "Activate"
+          }</button>
+          <button class="btn ghost" data-act="edit" data-id="${p.id}">Edit</button>
+          <button class="btn danger" data-act="del" data-id="${p.id}">Delete</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // pagination
+    const pagerEl = $("#productsPager");
+    pagerEl.innerHTML = "";
+    const prev = document.createElement("button");
+    prev.textContent = "‹ Prev";
+    prev.disabled = pager.page === 1;
+    prev.onclick = () => {
+      pager.page--;
+      renderProducts();
+    };
+    const next = document.createElement("button");
+    next.textContent = "Next ›";
+    next.disabled = pager.page === pages;
+    next.onclick = () => {
+      pager.page++;
+      renderProducts();
+    };
+    const info = document.createElement("span");
+    info.textContent = `Page ${pager.page} of ${pages} • ${total} items`;
+    pagerEl.append(prev, info, next);
+  }
+
+  // products actions
+  $("#productsTbody").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const act = btn.dataset.act;
+    const list = store.data.products;
+    const idx = list.findIndex((p) => p.id === id);
+    if (idx < 0) return;
+
+    if (act === "del") {
+      if (confirm("Delete this product?")) {
+        list.splice(idx, 1);
+        store.persist();
+        toast("Product deleted");
+        renderProducts();
+        refreshSellerStats();
+        refreshWidgets();
+      }
+    } else if (act === "toggle") {
+      list[idx].status = list[idx].status === "active" ? "inactive" : "active";
+      store.persist();
+      toast("Status updated");
+      renderProducts();
+    } else if (act === "edit") {
+      const p = list[idx];
+      location.hash = "add";
+      setTimeout(() => {
+        $("#pName").value = p.name;
+        $("#pCategory").value = p.category;
+        $("#pSubcat").value = p.subcat || "";
+        $("#pPrice").value = p.price;
+        $("#pDiscount").value = p.discount ?? "";
+        $("#pStock").value = p.stock;
+        $("#pShort").value = p.short;
+        $("#pFull").value = p.full;
+        $("#pTags").value = p.tags || "";
+        $("#pDelivery").value = p.delivery || "";
+        $("#pMainPreview").dataset.dataurl = p.mainImage;
+
+        // preload occasions
+        $("#pOccasions").querySelectorAll("option").forEach((opt) => {
+          opt.selected = (p.occasions || []).includes(opt.value);
+        });
+
+        $("#pMainPreview").innerHTML =
+          `<div class="thumb" style="width:120px;height:120px"><img src="${p.mainImage}"/></div>`;
+        galleryData.length = 0;
+        p.gallery.forEach((g) => galleryData.push(g));
+        const gp = $("#pGalleryPreview");
+        gp.innerHTML = "";
+        galleryData.forEach((src, idx) => {
+          const el = document.createElement("div");
+          el.className = "thumb";
+          el.innerHTML = `<img src="${src}"/><button class="remove" data-idx="${idx}">×</button>`;
+          gp.appendChild(el);
+        });
+
+        // Govt + Profit prefill
+        const govNow = typeof p.govtPrice !== "undefined" ? p.govtPrice : getGovtPrice(p.category, store.data.seller.location);
+        $("#pGovtPrice") && ($("#pGovtPrice").textContent = fmt.money(govNow));
+        const profit = +(p.price - (govNow || 0)).toFixed(2);
+        const pct = govNow ? +((profit / govNow) * 100).toFixed(1) : 0;
+        $("#profitCalc") && ($("#profitCalc").textContent = `Profit: ৳${profit} (${pct}%)`);
+
+        toast("Loaded for editing — save as draft/publish to create new entry");
+      }, 60);
+    }
+  });
+
+  $("#prodSearch").addEventListener("input", () => {
+    pager.page = 1;
+    renderProducts();
+  });
+  $("#prodFilterStatus").addEventListener("change", () => {
+    pager.page = 1;
+    renderProducts();
+  });
+  $("#prodFilterCategory").addEventListener("change", () => {
+    pager.page = 1;
+    renderProducts();
+  });
+  const occSel = document.getElementById("prodFilterOccasion");
+  if (occSel) {
+    occSel.addEventListener("change", () => {
+      pager.page = 1;
+      renderProducts();
+    });
+  }
+
+  /***********************
+   * Orders + pagination
+   ***********************/
+  const orderPager = { page: 1, size: 10 };
+  function getFilteredOrders() {
+    const q = $("#orderSearch").value.trim().toLowerCase();
+    const st = $("#orderStatusFilter").value;
+    const occ = $("#orderOccasionFilter") ? $("#orderOccasionFilter").value : "";
+
+    let list = [...store.data.orders];
+
+    if (q) {
+      list = list.filter((o) => o.id.toLowerCase().includes(q) || o.buyer.toLowerCase().includes(q));
+    }
+    if (st) list = list.filter((o) => o.status === st);
+
+    if (occ) {
+      list = list.filter((o) =>
+        o.items.some((it) => {
+          const prod = store.data.products.find((p) => p.id === it.pid);
+          return prod && Array.isArray(prod.occasions) && prod.occasions.includes(occ);
+        })
+      );
+    }
+    return list;
+  }
+
+  function renderOrders() {
+    const list = getFilteredOrders();
+    const total = list.length;
+    const pages = Math.max(1, Math.ceil(total / orderPager.size));
+    orderPager.page = Math.min(orderPager.page, pages);
+    const start = (orderPager.page - 1) * orderPager.size;
+    const rows = list.slice(start, start + orderPager.size);
+    const tbody = $("#ordersTbody");
+    tbody.innerHTML = "";
+
+    rows.forEach((o) => {
+      const items = o.items.map((i) => `${i.name} ×${i.qty}`).join(", ");
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${o.id}</td>
+        <td>${o.buyer} <div class="sub">${o.contact}</div></td>
+        <td>${items}</td>
+        <td>${fmt.money(o.total)}</td>
+        <td><span class="badge">${o.status}</span></td>
+        <td>
+          <select data-oid="${o.id}" class="order-status">
+            ${["Pending", "Processing", "Shipped", "Completed"]
+              .map((s) => `<option ${s === o.status ? "selected" : ""}>${s}</option>`)
+              .join("")}
+          </select>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const el = $("#ordersPager");
+    el.innerHTML = "";
+    const prev = document.createElement("button");
+    prev.textContent = "‹ Prev";
+    prev.disabled = orderPager.page === 1;
+    prev.onclick = () => {
+      orderPager.page--;
+      renderOrders();
+    };
+    const next = document.createElement("button");
+    next.textContent = "Next ›";
+    next.disabled = orderPager.page === pages;
+    next.onclick = () => {
+      orderPager.page++;
+      renderOrders();
+    };
+    const info = document.createElement("span");
+    info.textContent = `Page ${orderPager.page} of ${pages} • ${total} orders`;
+    el.append(prev, info, next);
+  }
+  $("#ordersTbody").addEventListener("change", (e) => {
+    if (e.target.classList.contains("order-status")) {
+      const id = e.target.dataset.oid;
+      const o = store.data.orders.find((x) => x.id === id);
+      if (o) {
+        o.status = e.target.value;
+        store.persist();
+        toast("Order status updated");
+        refreshWidgets();
+      }
+    }
+  });
+  $("#orderSearch").addEventListener("input", () => {
+    orderPager.page = 1;
+    renderOrders();
+  });
+  $("#orderStatusFilter").addEventListener("change", () => {
+    orderPager.page = 1;
+    renderOrders();
+  });
+  const orderOccSel = document.getElementById("orderOccasionFilter");
+  if (orderOccSel) {
+    orderOccSel.addEventListener("change", () => {
+      orderPager.page = 1;
+      renderOrders();
+    });
+  }
+
+  /***********************
+   * Reviews + pagination + reply
+   ***********************/
+  const revPager = { page: 1, size: 10 };
+  function getFilteredReviews() {
+    const r = $("#reviewRatingFilter").value;
+    const q = $("#reviewSearch").value.trim().toLowerCase();
+    let list = [...store.data.reviews];
+    if (r) list = list.filter((x) => String(x.rating) === r);
+    if (q) list = list.filter((x) => x.buyer.toLowerCase().includes(q) || x.comment.toLowerCase().includes(q));
+    return list;
+  }
+  function renderReviews() {
+    const list = getFilteredReviews();
+    const total = list.length;
+    const pages = Math.max(1, Math.ceil(total / revPager.size));
+    revPager.page = Math.min(revPager.page, pages);
+    const start = (revPager.page - 1) * revPager.size;
+    const rows = list.slice(start, start + revPager.size);
+    const tbody = $("#reviewsTbody");
+    tbody.innerHTML = "";
+
+    rows.forEach((r) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${r.buyer}</td>
+        <td>${r.product}</td>
+        <td>${"⭐".repeat(r.rating)}</td>
+        <td>${r.comment}</td>
+        <td>${r.date}</td>
+        <td>
+          <div class="row">
+            <input data-rid="${r.id}" class="replyInput" placeholder="${r.reply ? "Edit reply…" : "Write reply…"}" value="${r.reply || ""}"/>
+            <button class="btn ghost replyBtn" data-rid="${r.id}">${r.reply ? "Update" : "Reply"}</button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const avg = store.data.reviews.length
+      ? (store.data.reviews.reduce((s, x) => s + x.rating, 0) / store.data.reviews.length).toFixed(1)
+      : "0.0";
+    $("#reviewsAvg").textContent = avg;
+    $("#reviewsCount").textContent = store.data.reviews.length;
+
+    const el = $("#reviewsPager");
+    el.innerHTML = "";
+    const prev = document.createElement("button");
+    prev.textContent = "‹ Prev";
+    prev.disabled = revPager.page === 1;
+    prev.onclick = () => {
+      revPager.page--;
+      renderReviews();
+    };
+    const next = document.createElement("button");
+    next.textContent = "Next ›";
+    next.disabled = revPager.page === pages;
+    next.onclick = () => {
+      revPager.page++;
+      renderReviews();
+    };
+    const info = document.createElement("span");
+    info.textContent = `Page ${revPager.page} of ${pages} • ${total} reviews`;
+    el.append(prev, info, next);
+  }
+  $("#reviewsTbody").addEventListener("click", (e) => {
+    if (e.target.classList.contains("replyBtn")) {
+      const id = e.target.dataset.rid;
+      const input = $(`.replyInput[data-rid="${id}"]`);
+      const r = store.data.reviews.find((x) => x.id === id);
+      if (r) {
+        r.reply = input.value.trim();
+        store.persist();
+        toast(r.reply ? "Reply saved" : "Reply cleared");
+        renderReviews();
+      }
+    }
+  });
+  $("#reviewRatingFilter").addEventListener("change", () => {
+    revPager.page = 1;
+    renderReviews();
+  });
+  $("#reviewSearch").addEventListener("input", () => {
+    revPager.page = 1;
+    renderReviews();
+  });
+
+  /***********************
+   * Offers
+   ***********************/
+  function renderOffers() {
+    const tbody = $("#offersTbody");
+    tbody.innerHTML = "";
+    store.data.offers.forEach((of) => {
+      const status = new Date(of.end) < new Date() ? "Expired" : "Active";
+      const disc = of.discType === "percent" ? `${of.discValue}%` : fmt.money(of.discValue);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${of.title || "(Untitled Offer)"}</td>
+        <td>${of.type === "product" ? "Product" : "Category"} • ${of.target}</td>
+        <td>${disc}</td>
+        <td>${of.start || "—"} → ${of.end || "—"}</td>
+        <td><span class="badge">${status}</span></td>
+        <td><button class="btn danger" data-del="${of.id}">Delete</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+  $("#offersTbody").addEventListener("click", (e) => {
+    const id = e.target.dataset.del;
+    if (!id) return;
+    const i = store.data.offers.findIndex((x) => x.id === id);
+    if (i > -1 && confirm("Delete this offer?")) {
+      store.data.offers.splice(i, 1);
+      store.persist();
+      toast("Offer deleted");
+      renderOffers();
+    }
+  });
+
+  $("#offerForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const type = $("#offerType").value;
+    const target = $("#offerTarget").value.trim();
+    const discType = $("#offerDiscType").value;
+    const discValue = Number($("#offerDiscValue").value || 0);
+    const start = $("#offerStart").value;
+    const end = $("#offerEnd").value;
+    if (!target || discValue <= 0) {
+      toast("Target and valid discount required");
+      return;
+    }
+    const id = genId("OF");
+    const title =
+      type === "category"
+        ? `${target} ${discType === "percent" ? discValue + "%" : "৳" + discValue} off`
+        : `Offer on ${target}`;
+    store.data.offers.unshift({
+      id,
+      type,
+      target,
+      discType,
+      discValue,
+      start,
+      end,
+      title,
+    });
+    if (type === "category") {
+      store.data.products.forEach((p) => {
+        if (p.category.toLowerCase() === target.toLowerCase())
+          p.offer = discType === "percent" ? `${discValue}% off` : `৳${discValue} off`;
+      });
+    } else {
+      store.data.products.forEach((p) => {
+        if (p.name.toLowerCase() === target.toLowerCase())
+          p.offer = discType === "percent" ? `${discValue}% off` : `৳${discValue} off`;
+      });
+    }
+    store.persist();
+    toast("Offer saved");
+    renderOffers();
+    renderProducts();
+  });
+
+  /***********************
+   * Govt Price update notification (simple check)
+   ***********************/
+  function checkGovtPriceUpdates() {
+    const region = store.data.seller.location || "Dhaka";
+    let changed = 0;
+    store.data.products.forEach((p) => {
+      const latest = getGovtPrice(p.category, region);
+      if (latest && typeof p.govtPrice !== "undefined" && latest !== p.govtPrice) {
+        changed++;
+        // UI notify
+        const li = document.createElement("li");
+        li.textContent = `Govt. Price changed for ${p.name}. Old: ${fmt.money(p.govtPrice)} → New: ${fmt.money(latest)}. Consider adjusting.`;
+        $("#notifList")?.appendChild(li);
+      }
+    });
+    if (changed) toast(`${changed} product(s): Govt. Price updated`);
+  }
+
+  /***********************
+   * Kickoff initial renders
+   ***********************/
+  function init() {
+    refreshSellerStats();
+    refreshWidgets();
+    renderProducts();
+    renderOrders();
+    renderReviews();
+    renderOffers();
+    updateGovtAndProfitUI();
+    checkGovtPriceUpdates();
+  }
+  init();
+</script>
+
+  </body>
+</html>
